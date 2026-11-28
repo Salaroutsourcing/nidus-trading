@@ -45,7 +45,10 @@ export async function generateMetadata({ params }: Props) {
       where: { slug },
       include: { category: true },
     });
-    if (fromDb) product = fromDb as unknown as NonNullable<typeof product>;
+    // Prefer the consolidated file catalog when it carries selectable options.
+    if (fromDb && !(product?.options?.length)) {
+      product = fromDb as unknown as NonNullable<typeof product>;
+    }
   } catch {
     // Workshop catalog still resolves without a live database.
   }
@@ -87,7 +90,10 @@ export default async function ProductDetailPage({ params, searchParams }: Props)
       where: { slug },
       include: { category: true },
     });
-    if (fromDb) product = fromDb as unknown as NonNullable<typeof product>;
+    // Prefer the consolidated file catalog when it carries selectable options.
+    if (fromDb && !(product?.options?.length)) {
+      product = fromDb as unknown as NonNullable<typeof product>;
+    }
   } catch {
     // Fall through to the file-based workshop / item catalog.
   }

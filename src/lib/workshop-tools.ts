@@ -152,3 +152,27 @@ export function workshopProductsMissingFrom(skus: Iterable<string>) {
   const have = new Set(skus);
   return workshopProducts().filter((product) => !have.has(product.sku));
 }
+
+/**
+ * Merge DB products with the file-based workshop / item catalog.
+ * Hides old per-size duplicate rows and prefers consolidated listings that
+ * expose selectable specification options.
+ */
+export function mergeListedProducts<T extends { sku: string; slug: string }>(
+  dbProducts: T[]
+): Array<T | WorkshopProduct> {
+  const legacySlugs = new Set(Object.keys(legacyProductRedirects));
+  const kept = dbProducts.filter((product) => !legacySlugs.has(product.slug));
+  const bySku = new Map<string, T | WorkshopProduct>(
+    kept.map((product) => [product.sku, product])
+  );
+
+  for (const product of workshopProducts()) {
+    const existing = bySku.get(product.sku);
+    if (!existing || (product.options?.length ?? 0) > 0) {
+      bySku.set(product.sku, product);
+    }
+  }
+
+  return [...bySku.values()];
+}

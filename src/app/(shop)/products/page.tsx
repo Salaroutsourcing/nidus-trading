@@ -6,8 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { prisma } from "@/lib/prisma";
 import {
   listedCategories,
+  mergeListedProducts,
   workshopProducts,
-  workshopProductsMissingFrom,
 } from "@/lib/workshop-tools";
 
 export const dynamic = "force-dynamic";
@@ -99,24 +99,22 @@ async function ProductResults({ searchParams }: { searchParams: SearchParams }) 
     // File-based workshop / item catalog still lists when the database is unavailable.
   }
 
-  const extra = workshopProductsMissingFrom(dbProducts.map((product) => product.sku)).filter(
-    (product) => {
-      if (q) {
-        const hay = `${product.name} ${product.description} ${product.sku} ${product.tags}`.toLowerCase();
-        if (!hay.includes(q.toLowerCase())) return false;
-      }
-      if (category && product.category.slug !== category) return false;
-      if (brand && product.brand !== brand) return false;
-      if (availability === "in-stock" && product.stock <= 0) return false;
-      if (availability === "inquire" && product.stock > 0) return false;
-      if (tag && !product.tags.toLowerCase().includes(tag.toLowerCase())) return false;
-      return true;
+  const merged = mergeListedProducts(dbProducts).filter((product) => {
+    if (q) {
+      const hay = `${product.name} ${product.description} ${product.sku} ${product.tags}`.toLowerCase();
+      if (!hay.includes(q.toLowerCase())) return false;
     }
-  );
+    if (category && product.category.slug !== category) return false;
+    if (brand && product.brand !== brand) return false;
+    if (availability === "in-stock" && product.stock <= 0) return false;
+    if (availability === "inquire" && product.stock > 0) return false;
+    if (tag && !product.tags.toLowerCase().includes(tag.toLowerCase())) return false;
+    return true;
+  });
   const products =
     sort === "name"
-      ? [...dbProducts, ...extra].sort((a, b) => a.name.localeCompare(b.name))
-      : [...extra, ...dbProducts];
+      ? [...merged].sort((a, b) => a.name.localeCompare(b.name))
+      : merged;
   const knownSlugs = new Set(dbCategories.map((item) => item.slug));
   const categories = [
     ...dbCategories,

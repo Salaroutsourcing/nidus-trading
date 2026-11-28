@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
 import { SITE_URL } from "@/lib/constants";
+import { legacyProductRedirects } from "@/lib/legacy-product-redirects";
 import { workshopProductsMissingFrom } from "@/lib/workshop-tools";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes,
-    ...products.map((p) => ({
+    ...products
+      .filter((p) => !legacyProductRedirects[p.slug])
+      .map((p) => ({
       url: `${base}/products/${p.slug}`,
       lastModified: p.updatedAt,
       changeFrequency: "weekly" as const,
