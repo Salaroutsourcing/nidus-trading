@@ -48,6 +48,16 @@ export type B2BProduct = {
   shortDesc: string;
   longDesc: string;
   specs: Spec[];
+  /**
+   * Selectable size / capacity / model choices for products that used to be
+   * listed as separate SKUs. Shown as a dropdown on the product page; buyers
+   * can also type a custom value when requesting a quote.
+   */
+  options?: string[];
+  /** Label for the options dropdown, e.g. "Size / capacity". */
+  optionLabel?: string;
+  /** Old per-size slugs that should redirect to this consolidated listing. */
+  legacySlugs?: string[];
   applications: string[];
   features: string[];
   tags: string[];

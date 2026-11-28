@@ -15,6 +15,7 @@ const inquirySchema = z.object({
     .string()
     .min(10, "Please describe your requirement in at least 10 characters."),
   productInterest: z.string().optional(),
+  specification: z.string().optional(),
   quantity: z.string().optional(),
   // Hidden field: real users never fill this, bots usually do.
   website: z.string().max(0).optional(),
@@ -58,13 +59,28 @@ export async function POST(req: NextRequest) {
   }
 
   // Silently accept honeypot hits so bots do not learn they were filtered.
-  const { website: _website, ...data } = parsed.data;
+  const { website: _website, specification, ...data } = parsed.data;
   if (_website) {
     return NextResponse.json({ ok: true }, { status: 201 });
   }
 
+  const spec = specification?.trim();
+  const productInterest = [data.productInterest?.trim(), spec]
+    .filter(Boolean)
+    .join(" — ");
+  const message =
+    spec && !data.message.toLowerCase().includes(spec.toLowerCase())
+      ? `Required specification: ${spec}\n\n${data.message}`
+      : data.message;
+
   const inquiry = await prisma.inquiry.create({
-    data: { ...data, email: data.email.toLowerCase(), status: "NEW" },
+    data: {
+      ...data,
+      productInterest: productInterest || null,
+      message,
+      email: data.email.toLowerCase(),
+      status: "NEW",
+    },
   });
 
   await notifyNewInquiry({

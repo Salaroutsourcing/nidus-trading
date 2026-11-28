@@ -6,8 +6,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { prisma } from "@/lib/prisma";
 import {
   listedCategories,
+  mergeListedProducts,
   workshopProducts,
-  workshopProductsMissingFrom,
 } from "@/lib/workshop-tools";
 
 export const dynamic = "force-dynamic";
@@ -53,46 +53,68 @@ async function ProductResults({ searchParams }: { searchParams: SearchParams }) 
   if (availability === "inquire") where.stock = { lte: 0 };
   if (tag) where.tags = { contains: tag, mode: "insensitive" };
 
-  const [dbProducts, dbCategories, brands, dbCategoryMeta] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      include: { category: true },
-      orderBy:
-        sort === "name"
-          ? { name: "asc" }
-          : sort === "featured"
-            ? [{ featured: "desc" }, { bestSeller: "desc" }, { createdAt: "desc" }]
-            : { createdAt: "desc" },
-    }),
-    prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.product.findMany({
-      where: { active: true, brand: { not: null } },
-      select: { brand: true },
-      distinct: ["brand"],
-    }),
-    category
-      ? prisma.category.findUnique({ where: { slug: category } })
-      : Promise.resolve(null),
-  ]);
-
-  const extra = workshopProductsMissingFrom(dbProducts.map((product) => product.sku)).filter(
-    (product) => {
-      if (q) {
-        const hay = `${product.name} ${product.description} ${product.sku} ${product.tags}`.toLowerCase();
-        if (!hay.includes(q.toLowerCase())) return false;
-      }
-      if (category && product.category.slug !== category) return false;
-      if (brand && product.brand !== brand) return false;
-      if (availability === "in-stock" && product.stock <= 0) return false;
-      if (availability === "inquire" && product.stock > 0) return false;
-      if (tag && !product.tags.toLowerCase().includes(tag.toLowerCase())) return false;
-      return true;
+  let dbProducts: Array<
+    Awaited<ReturnType<typeof prisma.product.findMany>>[number] & {
+      category: {
+        id: string;
+        name: string;
+        slug: string;
+        description: string | null;
+        image: string | null;
+        icon: string | null;
+        featured: boolean;
+        sortOrder: number;
+        createdAt: Date;
+        updatedAt: Date;
+      };
     }
-  );
+  > = [];
+  let dbCategories: Awaited<ReturnType<typeof prisma.category.findMany>> = [];
+  let brands: { brand: string | null }[] = [];
+  let dbCategoryMeta: Awaited<ReturnType<typeof prisma.category.findUnique>> =
+    null;
+  try {
+    [dbProducts, dbCategories, brands, dbCategoryMeta] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        include: { category: true },
+        orderBy:
+          sort === "name"
+            ? { name: "asc" }
+            : sort === "featured"
+              ? [{ featured: "desc" }, { bestSeller: "desc" }, { createdAt: "desc" }]
+              : { createdAt: "desc" },
+      }),
+      prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
+      prisma.product.findMany({
+        where: { active: true, brand: { not: null } },
+        select: { brand: true },
+        distinct: ["brand"],
+      }),
+      category
+        ? prisma.category.findUnique({ where: { slug: category } })
+        : Promise.resolve(null),
+    ]);
+  } catch {
+    // File-based workshop / item catalog still lists when the database is unavailable.
+  }
+
+  const merged = mergeListedProducts(dbProducts).filter((product) => {
+    if (q) {
+      const hay = `${product.name} ${product.description} ${product.sku} ${product.tags}`.toLowerCase();
+      if (!hay.includes(q.toLowerCase())) return false;
+    }
+    if (category && product.category.slug !== category) return false;
+    if (brand && product.brand !== brand) return false;
+    if (availability === "in-stock" && product.stock <= 0) return false;
+    if (availability === "inquire" && product.stock > 0) return false;
+    if (tag && !product.tags.toLowerCase().includes(tag.toLowerCase())) return false;
+    return true;
+  });
   const products =
     sort === "name"
-      ? [...dbProducts, ...extra].sort((a, b) => a.name.localeCompare(b.name))
-      : [...extra, ...dbProducts];
+      ? [...merged].sort((a, b) => a.name.localeCompare(b.name))
+      : merged;
   const knownSlugs = new Set(dbCategories.map((item) => item.slug));
   const categories = [
     ...dbCategories,

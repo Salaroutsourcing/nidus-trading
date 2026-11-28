@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AddToCartPanel } from "@/components/products/add-to-cart-panel";
 import { ProductCard } from "@/components/products/product-card";
 import {
@@ -11,20 +11,47 @@ import { Badge } from "@/components/ui/badge";
 import { JsonLd } from "@/components/seo/json-ld";
 import { ProductSchema } from "@/components/seo/product-schema";
 import { prisma } from "@/lib/prisma";
-import { findWorkshopProduct, workshopProducts } from "@/lib/workshop-tools";
+import { unpackProductOptions } from "@/lib/product-options";
+import {
+  findLegacyWorkshopRedirect,
+  findWorkshopProduct,
+  workshopProducts,
+} from "@/lib/workshop-tools";
 import { parseJsonArray, parseJsonObject } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }> };
+type Props = {
+  params: Promise<{ slug: string }>;
+  searchParams?: Promise<{ spec?: string }>;
+};
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const product =
-    (await prisma.product.findUnique({
+  const legacy = findLegacyWorkshopRedirect(slug);
+  if (legacy) {
+    const product = findWorkshopProduct(legacy.slug);
+    if (product) {
+      return {
+        title: `${product.name} | ${product.category.name} | Nidus Trading`,
+        description: product.shortDesc || undefined,
+        alternates: { canonical: `/products/${product.slug}` },
+      };
+    }
+  }
+  let product = findWorkshopProduct(slug);
+  try {
+    const fromDb = await prisma.product.findUnique({
       where: { slug },
       include: { category: true },
-    })) || findWorkshopProduct(slug);
+    });
+    // Prefer the consolidated file catalog when it carries selectable options.
+    if (fromDb && !(product?.options?.length)) {
+      product = fromDb as unknown as NonNullable<typeof product>;
+    }
+  } catch {
+    // Workshop catalog still resolves without a live database.
+  }
   if (!product) return { title: "Product" };
   const title = `${product.name} | ${product.category.name} | Nidus Trading`;
   const description =
@@ -46,17 +73,49 @@ export async function generateMetadata({ params }: Props) {
   };
 }
 
-export default async function ProductDetailPage({ params }: Props) {
+export default async function ProductDetailPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const product =
-    (await prisma.product.findUnique({
+  const query = searchParams ? await searchParams : {};
+  const legacy = findLegacyWorkshopRedirect(slug);
+  if (legacy) {
+    const paramsOut = new URLSearchParams();
+    if (legacy.option) paramsOut.set("spec", legacy.option);
+    const suffix = paramsOut.toString();
+    redirect(`/products/${legacy.slug}${suffix ? `?${suffix}` : ""}`);
+  }
+
+  let product = findWorkshopProduct(slug);
+  try {
+    const fromDb = await prisma.product.findUnique({
       where: { slug },
       include: { category: true },
-    })) || findWorkshopProduct(slug);
+    });
+    // Prefer the consolidated file catalog when it carries selectable options.
+    if (fromDb && !(product?.options?.length)) {
+      product = fromDb as unknown as NonNullable<typeof product>;
+    }
+  } catch {
+    // Fall through to the file-based workshop / item catalog.
+  }
   if (!product || !product.active) notFound();
 
   const images = parseJsonArray(product.images);
-  const specs = parseJsonObject(product.specifications);
+  const rawSpecs = parseJsonObject(product.specifications);
+  const fromWorkshop =
+    "options" in product && Array.isArray(product.options)
+      ? {
+          options: product.options as string[],
+          optionLabel:
+            "optionLabel" in product && typeof product.optionLabel === "string"
+              ? product.optionLabel
+              : "Specification",
+          displaySpecs: unpackProductOptions(rawSpecs).displaySpecs,
+        }
+      : unpackProductOptions(rawSpecs);
+  const specs = fromWorkshop.displaySpecs;
+  const productOptions = fromWorkshop.options;
+  const optionLabel = fromWorkshop.optionLabel;
+  const initialOption = typeof query.spec === "string" ? query.spec : "";
   const tags = parseJsonArray(product.tags);
   const certifications = parseJsonArray(product.certifications);
   const gallery =
@@ -68,12 +127,30 @@ export default async function ProductDetailPage({ params }: Props) {
   const image = gallery[0];
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
 
-  const related =
+  type RelatedProduct = {
+    id: string;
+    name: string;
+    slug: string;
+    sku: string;
+    stock: number;
+    images: string;
+    brand: string | null;
+    bestSeller: boolean;
+    shortDesc: string | null;
+    category: { name: string; slug: string };
+  };
+  let related: RelatedProduct[] =
     product.id.startsWith("tool-") || product.id.startsWith("item-")
-    ? workshopProducts()
-        .filter((item) => item.category.slug === product.category.slug && item.id !== product.id)
-        .slice(0, 6)
-    : await prisma.product.findMany({
+      ? workshopProducts()
+          .filter(
+            (item) =>
+              item.category.slug === product.category.slug && item.id !== product.id
+          )
+          .slice(0, 6)
+      : [];
+  if (!related.length && !product.id.startsWith("tool-") && !product.id.startsWith("item-")) {
+    try {
+      related = await prisma.product.findMany({
         where: {
           active: true,
           categoryId: product.categoryId,
@@ -82,6 +159,10 @@ export default async function ProductDetailPage({ params }: Props) {
         include: { category: true },
         take: 6,
       });
+    } catch {
+      related = [];
+    }
+  }
 
   const breadcrumbSchema = {
     "@context": "https://schema.org",
@@ -332,6 +413,9 @@ export default async function ProductDetailPage({ params }: Props) {
               stock: product.stock,
               image,
             }}
+            options={productOptions}
+            optionLabel={optionLabel}
+            initialOption={initialOption}
           />
         </div>
       </div>
