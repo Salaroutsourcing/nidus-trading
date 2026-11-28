@@ -11,6 +11,8 @@ import { COMPANY } from "@/lib/constants";
 export function InquiryForm() {
   const searchParams = useSearchParams();
   const product = searchParams.get("product") || "";
+  const spec = searchParams.get("spec") || "";
+  const productInterestDefault = [product, spec].filter(Boolean).join(" — ");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
@@ -73,7 +75,12 @@ export function InquiryForm() {
       <Input
         name="productInterest"
         placeholder="Product interest"
-        defaultValue={product}
+        defaultValue={productInterestDefault}
+      />
+      <Input
+        name="specification"
+        placeholder="Size / specification (if not listed, type your own)"
+        defaultValue={spec}
       />
       <Input name="quantity" placeholder="Estimated quantity" />
       <Textarea
@@ -81,6 +88,11 @@ export function InquiryForm() {
         placeholder="Describe your requirements, BOM, or delivery timeline *"
         required
         minLength={10}
+        defaultValue={
+          spec
+            ? `Required specification: ${spec}\n\n`
+            : undefined
+        }
       />
 
       {/* Honeypot: hidden from users, commonly auto-filled by bots. */}

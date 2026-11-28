@@ -4,6 +4,7 @@ import { b2bCategories, b2bProducts, buildB2BDescription } from "./catalog-b2b";
 import { resolveGallery } from "./image-map";
 import { itemCategory, itemProducts } from "./item-list";
 import { toolsCategory, toolsProducts } from "./tools-list";
+import { packProductOptions } from "../src/lib/product-options";
 
 const prisma = new PrismaClient();
 
@@ -187,8 +188,10 @@ async function main() {
   for (const p of [...b2bProducts, ...toolsProducts, ...itemProducts]) {
     const categoryId = categoryMap.get(p.categorySlug);
     if (!categoryId) continue;
-    const specifications = Object.fromEntries(
-      p.specs.map((s) => [s.name, s.value])
+    const specifications = packProductOptions(
+      Object.fromEntries(p.specs.map((s) => [s.name, s.value])),
+      p.options,
+      p.optionLabel
     );
     const images = p.images?.length
       ? p.images

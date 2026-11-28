@@ -53,27 +53,51 @@ async function ProductResults({ searchParams }: { searchParams: SearchParams }) 
   if (availability === "inquire") where.stock = { lte: 0 };
   if (tag) where.tags = { contains: tag, mode: "insensitive" };
 
-  const [dbProducts, dbCategories, brands, dbCategoryMeta] = await Promise.all([
-    prisma.product.findMany({
-      where,
-      include: { category: true },
-      orderBy:
-        sort === "name"
-          ? { name: "asc" }
-          : sort === "featured"
-            ? [{ featured: "desc" }, { bestSeller: "desc" }, { createdAt: "desc" }]
-            : { createdAt: "desc" },
-    }),
-    prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.product.findMany({
-      where: { active: true, brand: { not: null } },
-      select: { brand: true },
-      distinct: ["brand"],
-    }),
-    category
-      ? prisma.category.findUnique({ where: { slug: category } })
-      : Promise.resolve(null),
-  ]);
+  let dbProducts: Array<
+    Awaited<ReturnType<typeof prisma.product.findMany>>[number] & {
+      category: {
+        id: string;
+        name: string;
+        slug: string;
+        description: string | null;
+        image: string | null;
+        icon: string | null;
+        featured: boolean;
+        sortOrder: number;
+        createdAt: Date;
+        updatedAt: Date;
+      };
+    }
+  > = [];
+  let dbCategories: Awaited<ReturnType<typeof prisma.category.findMany>> = [];
+  let brands: { brand: string | null }[] = [];
+  let dbCategoryMeta: Awaited<ReturnType<typeof prisma.category.findUnique>> =
+    null;
+  try {
+    [dbProducts, dbCategories, brands, dbCategoryMeta] = await Promise.all([
+      prisma.product.findMany({
+        where,
+        include: { category: true },
+        orderBy:
+          sort === "name"
+            ? { name: "asc" }
+            : sort === "featured"
+              ? [{ featured: "desc" }, { bestSeller: "desc" }, { createdAt: "desc" }]
+              : { createdAt: "desc" },
+      }),
+      prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
+      prisma.product.findMany({
+        where: { active: true, brand: { not: null } },
+        select: { brand: true },
+        distinct: ["brand"],
+      }),
+      category
+        ? prisma.category.findUnique({ where: { slug: category } })
+        : Promise.resolve(null),
+    ]);
+  } catch {
+    // File-based workshop / item catalog still lists when the database is unavailable.
+  }
 
   const extra = workshopProductsMissingFrom(dbProducts.map((product) => product.sku)).filter(
     (product) => {

@@ -1,6 +1,8 @@
 import { buildB2BDescription, type B2BCategory, type B2BProduct } from "../../prisma/catalog-b2b";
 import { itemCategory, itemProducts } from "../../prisma/item-list";
 import { toolsCategory, toolsProducts } from "../../prisma/tools-list";
+import { legacyProductRedirects } from "./legacy-product-redirects";
+import { packProductOptions } from "./product-options";
 
 const listedAt = new Date("2026-11-21T00:00:00.000Z");
 
@@ -38,6 +40,9 @@ export type WorkshopProduct = {
   datasheetUrl: string | null;
   certifications: string;
   warrantyPeriod?: string;
+  options?: string[];
+  optionLabel?: string;
+  legacySlugs?: string[];
   categoryId: string;
   category: WorkshopCategory;
   createdAt: Date;
@@ -75,36 +80,44 @@ export function withListedCategories<T extends { slug: string }>(stored: T[]) {
 }
 
 function toProducts(source: B2BProduct[], category: WorkshopCategory, idPrefix: string): WorkshopProduct[] {
-  return source.map((product) => ({
-    id: `${idPrefix}-${product.sku}`,
-    name: product.title,
-    slug: product.slug,
-    description: buildB2BDescription(product),
-    shortDesc: product.shortDesc,
-    sku: product.sku,
-    price: 1,
-    discountPrice: null,
-    stock: product.stock,
-    images: JSON.stringify(product.images?.length ? product.images : [product.image]),
-    specifications: JSON.stringify(
-      Object.fromEntries(product.specs.map((spec) => [spec.name, spec.value]))
-    ),
-    brand: product.brand,
-    tags: JSON.stringify(product.tags),
-    featured: false,
-    bestSeller: false,
-    active: true,
-    mpn: product.mpn,
-    hsCode: product.hsCode,
-    countryOfOrigin: product.countryOfOrigin,
-    datasheetUrl: product.datasheetUrl ?? null,
-    certifications: "[]",
-    warrantyPeriod: product.warrantyPeriod,
-    categoryId: category.id,
-    category,
-    createdAt: listedAt,
-    updatedAt: listedAt,
-  }));
+  return source.map((product) => {
+    const baseSpecs = Object.fromEntries(
+      product.specs.map((spec) => [spec.name, spec.value])
+    );
+    return {
+      id: `${idPrefix}-${product.sku}`,
+      name: product.title,
+      slug: product.slug,
+      description: buildB2BDescription(product),
+      shortDesc: product.shortDesc,
+      sku: product.sku,
+      price: 1,
+      discountPrice: null,
+      stock: product.stock,
+      images: JSON.stringify(product.images?.length ? product.images : [product.image]),
+      specifications: JSON.stringify(
+        packProductOptions(baseSpecs, product.options, product.optionLabel)
+      ),
+      brand: product.brand,
+      tags: JSON.stringify(product.tags),
+      featured: false,
+      bestSeller: false,
+      active: true,
+      mpn: product.mpn,
+      hsCode: product.hsCode,
+      countryOfOrigin: product.countryOfOrigin,
+      datasheetUrl: product.datasheetUrl ?? null,
+      certifications: "[]",
+      warrantyPeriod: product.warrantyPeriod,
+      options: product.options ?? [],
+      optionLabel: product.optionLabel ?? "Specification",
+      legacySlugs: product.legacySlugs ?? [],
+      categoryId: category.id,
+      category,
+      createdAt: listedAt,
+      updatedAt: listedAt,
+    };
+  });
 }
 
 export function workshopProducts(): WorkshopProduct[] {
@@ -117,9 +130,21 @@ export function workshopProducts(): WorkshopProduct[] {
 export function findWorkshopProduct(idOrSlug: string) {
   return (
     workshopProducts().find(
-      (product) => product.id === idOrSlug || product.slug === idOrSlug || product.sku === idOrSlug
+      (product) =>
+        product.id === idOrSlug ||
+        product.slug === idOrSlug ||
+        product.sku === idOrSlug ||
+        product.legacySlugs?.includes(idOrSlug)
     ) ?? null
   );
+}
+
+/** Map old per-size product slugs to the consolidated listing. */
+export function findLegacyWorkshopRedirect(slug: string): {
+  slug: string;
+  option?: string;
+} | null {
+  return legacyProductRedirects[slug] ?? null;
 }
 
 /** Tools that are not already stored under the same SKU. */
