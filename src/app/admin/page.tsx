@@ -1,11 +1,38 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatPKR } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
+
+async function ledgerSnapshot() {
+  try {
+    const [issuedInvoices, salesTaxAgg, furtherTaxAgg] = await Promise.all([
+      prisma.salesInvoice.count({ where: { status: "ISSUED" } }),
+      prisma.salesInvoice.aggregate({
+        _sum: { salesTax: true },
+        where: { status: "ISSUED", kind: "SALES_TAX" },
+      }),
+      prisma.salesInvoice.aggregate({
+        _sum: { furtherTax: true },
+        where: { status: "ISSUED", kind: "SALES_TAX" },
+      }),
+    ]);
+    return {
+      issuedInvoices,
+      salesTaxCollected:
+        Number(salesTaxAgg._sum.salesTax ?? 0) + Number(furtherTaxAgg._sum.furtherTax ?? 0),
+    };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") {
+      return { issuedInvoices: 0, salesTaxCollected: 0 };
+    }
+    throw error;
+  }
+}
 
 export default async function AdminDashboard() {
   const session = await auth();
@@ -32,16 +59,21 @@ export default async function AdminDashboard() {
       orderBy: { createdAt: "desc" },
     }),
   ]);
+  const ledger = await ledgerSnapshot();
+  const issuedInvoices = ledger.issuedInvoices;
+  const salesTaxCollected = ledger.salesTaxCollected;
 
   const stats = [
     { label: "Orders / Quotes", value: String(orders), href: "/admin/orders" },
-    { label: "Pending pricing", value: String(pendingQuotes), href: "/admin/invoices" },
+    { label: "Pending pricing", value: String(pendingQuotes), href: "/admin/invoices/orders" },
+    { label: "Issued invoices", value: String(issuedInvoices), href: "/admin/invoices" },
+    { label: "Sales tax collected", value: formatPKR(salesTaxCollected), href: "/admin/invoices" },
     { label: "New Inquiries", value: String(inquiries), href: "/admin/inquiries" },
     { label: "Active Products", value: String(products), href: "/admin/products" },
     {
-      label: "Invoiced revenue",
+      label: "Quoted order value",
       value: formatPKR(invoicedAgg._sum.total || 0),
-      href: "/admin/invoices",
+      href: "/admin/orders",
     },
   ];
 
@@ -52,7 +84,7 @@ export default async function AdminDashboard() {
         Welcome back, {session.user.name || "Admin"}
       </p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((stat) => (
           <Link
             key={stat.label}

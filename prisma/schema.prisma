@@ -135,6 +135,7 @@ model Order {
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
   items           OrderItem[]
+  salesInvoices   SalesInvoice[]
 
   @@index([orderNumber])
   @@index([customerEmail])
@@ -200,4 +201,137 @@ model SiteSetting {
   id    String @id @default(cuid())
   key   String @unique
   value String
+}
+
+/// Allocates invoice numbers (invoice-YYYY) and customer numbers (customer).
+/// Numbers only move forward. A rolled-back transaction releases an unused
+/// number; a committed number is never issued again.
+model InvoiceSequence {
+  id         String   @id
+  lastNumber Int
+  updatedAt  DateTime @updatedAt
+}
+
+/// A customer (person or company) who can hold invoice references.
+/// identityKey and customerReference never move to a different customer.
+model InvoiceParty {
+  id                String             @id @default(cuid())
+  identityKey       String             @unique
+  customerReference String             @unique
+  name              String
+  company           String?
+  email             String?
+  phone             String?
+  address           String
+  city              String?
+  ntn               String?            @unique
+  strn              String?
+  registered        Boolean            @default(false)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  invoices          SalesInvoice[]
+  references        InvoiceReference[]
+
+  @@index([name])
+  @@index([phone])
+  @@index([email])
+}
+
+/// Permanent register row. The reference number is inserted once and cannot
+/// be deleted or pointed at another customer or another invoice.
+model InvoiceReference {
+  referenceNumber String       @id
+  partyId         String
+  party           InvoiceParty @relation(fields: [partyId], references: [id])
+  invoiceId       String       @unique
+  invoice         SalesInvoice @relation(fields: [invoiceId], references: [id])
+  lockedName      String
+  lockedCompany   String?
+  lockedNtn       String?
+  lockedPhone     String?
+  lockedEmail     String?
+  allocatedAt     DateTime     @default(now())
+
+  @@index([partyId])
+  @@index([lockedNtn])
+  @@index([allocatedAt])
+}
+
+/// Sales-tax or commercial invoice. Rows are retained for at least 10 years.
+/// There is no delete path. Issued documents are frozen; void keeps the row.
+model SalesInvoice {
+  id               String             @id @default(cuid())
+  referenceNumber  String             @unique
+  partyId          String
+  party            InvoiceParty       @relation(fields: [partyId], references: [id])
+  reference        InvoiceReference?
+  kind             String // COMMERCIAL | SALES_TAX
+  status           String             @default("DRAFT") // DRAFT | ISSUED | VOID
+  buyerRegistered  Boolean            @default(false)
+  applyFurtherTax  Boolean            @default(false)
+  salesTaxRate     Decimal            @default(0) @db.Decimal(5, 2)
+  furtherTaxRate   Decimal            @default(0) @db.Decimal(5, 2)
+  subtotal         Decimal            @db.Decimal(14, 2)
+  discount         Decimal            @default(0) @db.Decimal(14, 2)
+  taxableAmount    Decimal            @db.Decimal(14, 2)
+  salesTax         Decimal            @default(0) @db.Decimal(14, 2)
+  furtherTax       Decimal            @default(0) @db.Decimal(14, 2)
+  shipping         Decimal            @default(0) @db.Decimal(14, 2)
+  total            Decimal            @db.Decimal(14, 2)
+  poNumber         String?
+  notes            String?
+  terms            String?
+  paymentDetails   String?
+  sellerNtn        String?
+  sellerStrn       String?
+  issuedSnapshot   String?
+  orderId          String?
+  order            Order?             @relation(fields: [orderId], references: [id])
+  idempotencyKey   String?            @unique
+  issuedAt         DateTime?
+  voidedAt         DateTime?
+  voidReason       String?
+  retainUntil      DateTime
+  createdByEmail   String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  items            SalesInvoiceItem[]
+  events           InvoiceEvent[]
+
+  @@index([partyId])
+  @@index([kind])
+  @@index([status])
+  @@index([issuedAt])
+  @@index([orderId])
+  @@index([createdAt])
+  @@index([retainUntil])
+}
+
+model SalesInvoiceItem {
+  id          String       @id @default(cuid())
+  invoiceId   String
+  invoice     SalesInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  sku         String?
+  hsCode      String?
+  unit        String       @default("Nos")
+  quantity    Decimal      @db.Decimal(12, 3)
+  unitPrice   Decimal      @db.Decimal(14, 2)
+  lineTotal   Decimal      @db.Decimal(14, 2)
+  sortOrder   Int          @default(0)
+
+  @@index([invoiceId])
+}
+
+model InvoiceEvent {
+  id         String       @id @default(cuid())
+  invoiceId  String
+  invoice    SalesInvoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  action     String
+  actorEmail String?
+  detail     String?
+  createdAt  DateTime     @default(now())
+
+  @@index([invoiceId])
+  @@index([createdAt])
 }
