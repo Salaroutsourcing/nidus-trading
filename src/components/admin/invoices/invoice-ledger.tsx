@@ -347,7 +347,7 @@ export function InvoiceLedger() {
                           <Button size="sm" variant="ghost" onClick={() => void download(invoice)}>
                             PDF
                           </Button>
-                          {invoice.status === "DRAFT" && (
+                          {invoice.status !== "VOID" && (
                             <Button
                               size="sm"
                               disabled={busyId === invoice.id}

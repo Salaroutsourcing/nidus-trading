@@ -295,13 +295,8 @@ function toDTO(record: InvoiceRecord, identityLocked: boolean, fallbackTerms: st
 }
 
 async function present(record: InvoiceRecord) {
-  const [locked, settings] = await Promise.all([
-    prisma.salesInvoice.count({
-      where: { partyId: record.partyId, status: { in: ["ISSUED", "VOID"] } },
-    }),
-    getInvoiceSettings(),
-  ]);
-  return toDTO(record, locked > 0, settings.defaultTerms, settings.paymentDetails);
+  const settings = await getInvoiceSettings();
+  return toDTO(record, record.status === "VOID", settings.defaultTerms, settings.paymentDetails);
 }
 
 async function load(id: string) {
@@ -313,10 +308,16 @@ async function load(id: string) {
 function requireDraft(record: InvoiceRecord) {
   if (record.status === "ISSUED") {
     throw new InvoiceError(
-      "This invoice is issued and kept as-is. Void it if you need another document. Its reference stays with this customer.",
+      "This invoice is already issued. Save the corrections on the invoice instead of issuing it again.",
       409
     );
   }
+  if (record.status === "VOID") {
+    throw new InvoiceError("This invoice is void. Its reference stays reserved for this customer.", 409);
+  }
+}
+
+function requireEditable(record: InvoiceRecord) {
   if (record.status === "VOID") {
     throw new InvoiceError("This invoice is void. Its reference stays reserved for this customer.", 409);
   }
@@ -416,26 +417,6 @@ async function correctParty(tx: Prisma.TransactionClient, record: InvoiceRecord,
   const ntn = normalizeTaxId(customer.ntn);
   const strn = normalizeTaxId(customer.strn);
   const nextKey = identityKey({ ...customer, ntn });
-  const identityChanged =
-    nextKey !== party.identityKey ||
-    cleanText(customer.name, 120) !== party.name ||
-    normalizePhone(customer.phone) !== (party.phone || "") ||
-    (emptyToNull(customer.email)?.toLowerCase() ?? null) !== party.email ||
-    (ntn || null) !== party.ntn;
-  const locked = await tx.salesInvoice.count({
-    where: { partyId: party.id, status: { in: ["ISSUED", "VOID"] } },
-  });
-  if (identityChanged && locked > 0) {
-    const fillingBlankNtn = !party.ntn && Boolean(ntn) && cleanText(customer.name, 120) === party.name &&
-      normalizePhone(customer.phone) === (party.phone || "") &&
-      (emptyToNull(customer.email)?.toLowerCase() ?? null) === party.email;
-    if (!fillingBlankNtn) {
-      throw new InvoiceError(
-        "This customer already has a finished invoice, so their name, phone, email, and NTN stay as recorded. Start a new invoice for a different person.",
-        409
-      );
-    }
-  }
   if (ntn && ntn !== party.ntn) {
     const other = await tx.invoiceParty.findUnique({ where: { ntn } });
     if (other && other.id !== party.id) {
@@ -461,7 +442,7 @@ async function correctParty(tx: Prisma.TransactionClient, record: InvoiceRecord,
     },
   });
   await tx.invoiceReference.updateMany({
-    where: { partyId: party.id, invoice: { status: "DRAFT" } },
+    where: { partyId: party.id, invoice: { status: { not: "VOID" } } },
     data: {
       lockedName: updated.name,
       lockedCompany: updated.company,
@@ -590,7 +571,7 @@ export async function createDraft(
 export async function updateDraft(id: string, input: DraftBody, actor: string, action: "UPDATED" | "TAX_MODE" = "UPDATED") {
   await ensureInvoiceGuards();
   const current = await load(id);
-  requireDraft(current);
+  requireEditable(current);
   const settings = await getInvoiceSettings();
   const lines = input.items.map(cleanLine);
   const body: DraftBody = { ...input, items: lines };
@@ -616,6 +597,20 @@ export async function updateDraft(id: string, input: DraftBody, actor: string, a
       where: { id },
       data: headerData(body, totals, rates),
     });
+    if (current.status === "ISSUED") {
+      const fresh = await tx.salesInvoice.findUniqueOrThrow({ where: { id }, include: detailInclude });
+      const snapshot = liveDocument(
+        fresh,
+        fresh.sellerNtn,
+        fresh.sellerStrn,
+        fresh.terms || settings.defaultTerms,
+        fresh.paymentDetails || settings.paymentDetails || null
+      );
+      await tx.salesInvoice.update({
+        where: { id },
+        data: { issuedSnapshot: JSON.stringify(snapshot) },
+      });
+    }
     await tx.invoiceEvent.create({
       data: {
         invoiceId: id,
@@ -639,7 +634,7 @@ export async function setTaxMode(
   options?: { applyFurtherTax?: boolean; salesTaxRate?: number }
 ) {
   const current = await load(id);
-  requireDraft(current);
+  requireEditable(current);
   return updateDraft(
     id,
     {

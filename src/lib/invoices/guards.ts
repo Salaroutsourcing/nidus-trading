@@ -24,8 +24,8 @@ BEGIN
      OR NEW."lockedPhone" IS DISTINCT FROM OLD."lockedPhone"
      OR NEW."lockedEmail" IS DISTINCT FROM OLD."lockedEmail" THEN
     SELECT status INTO parent_status FROM "SalesInvoice" WHERE id = OLD."invoiceId";
-    IF parent_status IS DISTINCT FROM 'DRAFT' THEN
-      RAISE EXCEPTION 'invoice reference % is final once the invoice leaves draft', OLD."referenceNumber";
+    IF parent_status = 'VOID' THEN
+      RAISE EXCEPTION 'invoice reference % is final once the invoice is void', OLD."referenceNumber";
     END IF;
   END IF;
   RETURN NEW;
@@ -51,9 +51,6 @@ BEGIN
   END IF;
   IF OLD.status = 'VOID' THEN
     RAISE EXCEPTION 'void invoices are final';
-  END IF;
-  IF OLD.status = 'ISSUED' AND NEW.status IS DISTINCT FROM 'VOID' THEN
-    RAISE EXCEPTION 'issued invoices cannot be edited';
   END IF;
   IF OLD.status = 'ISSUED' AND NEW.status = 'VOID' THEN
     IF NEW.kind IS DISTINCT FROM OLD.kind
@@ -88,8 +85,8 @@ DECLARE
 BEGIN
   parent_id := COALESCE(NEW."invoiceId", OLD."invoiceId");
   SELECT status INTO parent_status FROM "SalesInvoice" WHERE id = parent_id;
-  IF parent_status IS DISTINCT FROM 'DRAFT' THEN
-    RAISE EXCEPTION 'lines on a finished invoice cannot be changed';
+  IF parent_status = 'VOID' THEN
+    RAISE EXCEPTION 'lines on a void invoice cannot be changed';
   END IF;
   IF TG_OP = 'DELETE' THEN
     RETURN OLD;

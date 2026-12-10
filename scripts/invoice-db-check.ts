@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import zlib from "node:zlib";
-import { Prisma } from "@prisma/client";
 import { prisma } from "../src/lib/prisma";
 import { renderInvoicePdf } from "../src/lib/invoices/pdf";
 import { saveInvoiceSettings } from "../src/lib/invoices/settings";
@@ -165,18 +164,13 @@ async function main() {
   assert.ok(taxText.includes(issuedTax.referenceNumber));
   assert.ok(taxText.includes("SALES TAX INVOICE"));
 
-  await assert.rejects(
-    () => setTaxMode(issuedTax.id, "COMMERCIAL", "ledger-check@nidustrading.com"),
-    /issued/
-  );
-  await assert.rejects(
-    () =>
-      prisma.salesInvoiceItem.update({
-        where: { id: issuedTax.items[0].id },
-        data: { unitPrice: new Prisma.Decimal(1) },
-      }),
-    /cannot be changed/
-  );
+  const corrected = await setTaxMode(issuedTax.id, "COMMERCIAL", "ledger-check@nidustrading.com");
+  assert.equal(corrected.status, "ISSUED");
+  assert.equal(corrected.kind, "COMMERCIAL");
+  assert.equal(corrected.referenceNumber, issuedTax.referenceNumber);
+  const restored = await setTaxMode(corrected.id, "SALES_TAX", "ledger-check@nidustrading.com");
+  assert.equal(restored.kind, "SALES_TAX");
+  assert.equal(restored.salesTax, 180);
 
   const plain = await setTaxMode(samePerson.id, "COMMERCIAL", "ledger-check@nidustrading.com");
   const issuedPlain = await issueInvoice(plain.id, "ledger-check@nidustrading.com");

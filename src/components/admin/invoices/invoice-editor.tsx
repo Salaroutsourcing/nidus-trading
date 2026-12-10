@@ -191,7 +191,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
     return () => clearTimeout(handle);
   }, [form.name, form.partyId, invoiceId]);
 
-  const readOnly = invoice != null && invoice.status !== "DRAFT";
+  const readOnly = invoice?.status === "VOID";
   const identityLocked = Boolean(invoice?.identityLocked);
 
   const preview = useMemo(() => {
@@ -339,7 +339,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             {invoice ? invoice.referenceNumber : "New invoice"}
           </h1>
           <p className="text-[11px] text-[var(--muted)]">
-            One click switches this draft between a sales tax invoice and an invoice without sales tax. The reference stays with this customer.
+            One click switches between a sales tax invoice and an invoice without sales tax. After you generate it, you can still correct it. The reference stays with this customer.
           </p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {invoice?.orderId && (
@@ -756,7 +756,12 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             </label>
           </section>
 
-          {!readOnly && (
+          {!readOnly && invoice?.status === "ISSUED" && (
+            <Button type="button" disabled={busy} onClick={() => void persist(form, false)}>
+              {busy ? "Saving…" : "Save changes"}
+            </Button>
+          )}
+          {!readOnly && invoice?.status !== "ISSUED" && (
             <div className="flex flex-wrap gap-2">
               <Button type="button" variant="outline" disabled={busy} onClick={() => void persist(form, false)}>
                 {busy ? "Saving…" : "Save draft"}
