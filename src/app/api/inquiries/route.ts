@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { notifyNewInquiry } from "@/lib/notify";
+import { attachInquiryCustomer } from "@/lib/customers/service";
 
 const inquirySchema = z.object({
   name: z.string().min(2, "Please enter your full name."),
@@ -97,6 +98,7 @@ export async function POST(req: NextRequest) {
       status: "NEW",
     },
   });
+  await attachInquiryCustomer(inquiry.id).catch(() => null);
 
   await notifyNewInquiry({
     name: inquiry.name,

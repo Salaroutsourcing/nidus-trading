@@ -71,7 +71,7 @@ export function QuotationBoard() {
     <div className="space-y-3">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="display-font text-2xl font-semibold">Quotations</h1>
+          <h1 className="display-font text-xl font-semibold">Quotations</h1>
           <p className="text-xs text-[var(--muted)]">
             Selling prices go to the customer. Source, buy price, and expenses stay here.
           </p>
@@ -80,43 +80,32 @@ export function QuotationBoard() {
           New quotation
         </button>
       </div>
-      <div className="admin-glass overflow-hidden">
-        {loading ? (
-          <p className="p-4 text-xs text-[var(--muted)]">Loading quotations…</p>
-        ) : rows.length === 0 ? (
-          <p className="p-4 text-xs text-[var(--muted)]">No quotations yet. Open an inquiry and choose Make quotation.</p>
-        ) : (
-          <table className="w-full text-left text-xs">
-            <thead className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
-              <tr>
-                <th className="px-3 py-2 font-medium">Number</th>
-                <th className="px-3 py-2 font-medium">Customer</th>
-                <th className="px-3 py-2 font-medium">Status</th>
-                <th className="px-3 py-2 text-right font-medium">Sell</th>
-                <th className="px-3 py-2 text-right font-medium">Margin</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.id} className="border-t border-[var(--border)]">
-                  <td className="px-3 py-2">
-                    <Link href={`/admin/quotations/${row.id}`} className="font-semibold">
-                      {row.number}
-                    </Link>
-                  </td>
-                  <td className="px-3 py-2">
-                    {row.customerName}
-                    {row.company && <span className="text-[var(--muted)]"> · {row.company}</span>}
-                  </td>
-                  <td className="px-3 py-2">{row.status}</td>
-                  <td className="px-3 py-2 text-right">{formatInvoiceMoney(row.sellTotal)}</td>
-                  <td className="px-3 py-2 text-right">{formatInvoiceMoney(row.margin)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </div>
+      {loading ? (
+        <p className="text-xs text-[var(--muted)]">Loading quotations…</p>
+      ) : rows.length === 0 ? (
+        <p className="admin-glass p-3 text-xs text-[var(--muted)]">
+          No quotations yet. Open a customer inquiry and choose Make quotation.
+        </p>
+      ) : (
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {rows.map((row) => (
+            <Link key={row.id} href={`/admin/quotations/${row.id}`} className="admin-glass block p-2.5 hover:border-[var(--accent)]">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-sm font-semibold">{row.number}</p>
+                <span className="admin-chip">{row.status}</span>
+              </div>
+              <p className="truncate text-[11px] text-[var(--muted)]">
+                {row.customerName}
+                {row.company ? ` · ${row.company}` : ""}
+              </p>
+              <p className="mt-1 text-[11px]">Sell {formatInvoiceMoney(row.sellTotal)}</p>
+              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
+                Margin {formatInvoiceMoney(row.margin)}
+              </p>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

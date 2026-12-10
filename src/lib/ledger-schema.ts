@@ -199,13 +199,49 @@ const STATEMENTS = [
 
 let ready: Promise<void> | null = null;
 
+const CUSTOMER_STATEMENTS = [
+  `CREATE TABLE IF NOT EXISTS "ShopCustomer" (
+    id text PRIMARY KEY,
+    "matchKey" text NOT NULL,
+    name text NOT NULL,
+    company text,
+    phone text,
+    email text,
+    "createdAt" timestamp(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" timestamp(3) NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS "ShopCustomer_matchKey_key" ON "ShopCustomer" ("matchKey")`,
+  `CREATE INDEX IF NOT EXISTS "ShopCustomer_phone_idx" ON "ShopCustomer" (phone)`,
+  `CREATE INDEX IF NOT EXISTS "ShopCustomer_company_idx" ON "ShopCustomer" (company)`,
+  `ALTER TABLE "Inquiry" ADD COLUMN IF NOT EXISTS "customerId" text`,
+  `CREATE INDEX IF NOT EXISTS "Inquiry_customerId_idx" ON "Inquiry" ("customerId")`,
+  `DO $$ BEGIN
+    ALTER TABLE "Inquiry" ADD CONSTRAINT "Inquiry_customerId_fkey"
+      FOREIGN KEY ("customerId") REFERENCES "ShopCustomer"(id) ON UPDATE CASCADE ON DELETE SET NULL;
+  EXCEPTION WHEN duplicate_object THEN NULL; END $$`,
+];
+
 async function install() {
   const existing = await prisma.$queryRaw<Array<{ ready: string | null }>>`
     SELECT to_regclass('public."Quotation"')::text AS ready
   `;
-  if (existing[0]?.ready) return;
-  for (const statement of STATEMENTS) {
-    await prisma.$executeRawUnsafe(statement);
+  if (!existing[0]?.ready) {
+    for (const statement of STATEMENTS) {
+      await prisma.$executeRawUnsafe(statement);
+    }
+  }
+  const customers = await prisma.$queryRaw<Array<{ ready: boolean }>>`
+    SELECT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'Inquiry'
+        AND column_name = 'customerId'
+    ) AS ready
+  `;
+  if (!customers[0]?.ready) {
+    for (const statement of CUSTOMER_STATEMENTS) {
+      await prisma.$executeRawUnsafe(statement);
+    }
   }
 }
 

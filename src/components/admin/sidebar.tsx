@@ -26,7 +26,7 @@ const links = [
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/invoices", label: "Invoices", icon: FileText },
   { href: "/admin/quotations", label: "Quotations", icon: ScrollText },
-  { href: "/admin/inquiries", label: "Inquiries", icon: MessageSquare },
+  { href: "/admin/inquiries", label: "Customers", icon: MessageSquare },
   { href: "/admin/blog", label: "Blog", icon: Newspaper },
 ];
 

@@ -95,7 +95,7 @@ export default async function AdminDashboard() {
 
   return (
     <div>
-      <h1 className="display-font text-3xl font-semibold">Dashboard</h1>
+      <h1 className="display-font text-xl font-semibold">Dashboard</h1>
       <p className="mt-1 text-sm text-[var(--muted)]">
         Welcome back, {session.user.name || "Admin"}
       </p>
@@ -115,14 +115,14 @@ export default async function AdminDashboard() {
         ))}
       </div>
 
-      <div className="mt-10">
-        <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Recent Orders</h2>
+      <div className="mt-3">
+        <div className="mb-2 flex items-center justify-between">
+          <h2 className="text-sm font-semibold">Recent orders</h2>
           <Link href="/admin/orders" className="text-sm text-[var(--accent)]">
             View all
           </Link>
         </div>
-        <div className="overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <div className="admin-glass overflow-hidden">
           {recentOrders.length === 0 ? (
             <p className="p-8 text-center text-sm text-[var(--muted)]">
               No orders yet. Quote submissions will appear here.
