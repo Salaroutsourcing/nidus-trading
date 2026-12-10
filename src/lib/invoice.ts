@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { COMPANY } from "@/lib/constants";
 
@@ -73,8 +75,8 @@ export async function generateInvoicePdf(order: InvoiceOrder): Promise<Uint8Arra
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 
-  const navy = rgb(0.07, 0.1, 0.13);
-  const accent = rgb(0.9, 0.49, 0.13);
+  const navy = rgb(0.047, 0.137, 0.282);
+  const accent = rgb(0.54, 0.39, 0.125);
   const muted = rgb(0.35, 0.4, 0.45);
   const line = rgb(0.85, 0.88, 0.9);
   const white = rgb(1, 1, 1);
@@ -85,6 +87,12 @@ export async function generateInvoicePdf(order: InvoiceOrder): Promise<Uint8Arra
   let page = doc.addPage([595, 842]);
   let y = 800;
 
+  const logoBytes = await readFile(path.join(process.cwd(), "public/brand/nidus-logo.png"));
+  const logo = await doc.embedPng(logoBytes);
+  const logoW = 132;
+  const logoH = (logo.height / logo.width) * logoW;
+  page.drawImage(logo, { x: 40, y: y - logoH, width: logoW, height: logoH });
+
   const ensureSpace = (needed: number) => {
     if (y < needed) {
       page = doc.addPage([595, 842]);
@@ -92,8 +100,7 @@ export async function generateInvoicePdf(order: InvoiceOrder): Promise<Uint8Arra
     }
   };
 
-  page.drawText(COMPANY.name.toUpperCase(), { x: 40, y, size: 18, font: bold, color: navy });
-  y -= 18;
+  y = y - logoH - 18;
   page.drawText(docTitle, { x: 40, y, size: 11, font: bold, color: accent });
   page.drawText(`Invoice #: ${order.orderNumber}`, {
     x: 340,
@@ -117,7 +124,7 @@ export async function generateInvoicePdf(order: InvoiceOrder): Promise<Uint8Arra
     color: muted,
   });
 
-  y = 740;
+  y -= 14;
   page.drawLine({ start: { x: 40, y }, end: { x: 555, y }, thickness: 1, color: line });
   y -= 28;
 

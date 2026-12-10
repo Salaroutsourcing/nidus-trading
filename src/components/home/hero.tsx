@@ -1,95 +1,101 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { COMPANY } from "@/lib/constants";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
+import { COMPANY } from "@/lib/constants";
+
+const asks = [
+  {
+    title: "Industrial networking & telecom",
+    detail: "Managed switches, fiber, radios, and telemetry gateways.",
+    href: "/products?category=industrial-networking-telecom",
+  },
+  {
+    title: "Servers, storage & data centers",
+    detail: "Server power, RAID, tape, and rack equipment.",
+    href: "/products?category=enterprise-server-storage",
+  },
+  {
+    title: "Test & measurement",
+    detail: "OTDR, thermal cameras, power-quality and gas instruments.",
+    href: "/products?category=test-measurement-calibration",
+  },
+  {
+    title: "PLC, drives & process control",
+    detail: "Siemens automation, variable-frequency drives, and transmitters.",
+    href: "/products?category=automation-plc-process-control",
+  },
+  {
+    title: "Backup power & surge protection",
+    detail: "Online UPS, battery storage, and surge protection.",
+    href: "/products?category=power-quality-backup",
+  },
+];
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      <div className="relative min-h-[320px] md:min-h-[380px]">
-        <Image
-          src="https://images.unsplash.com/photo-1565793298595-6a879b1d9492?auto=format&fit=crop&w=1800&q=80"
-          alt="Industrial warehouse supply"
-          fill
-          priority
-          className="object-cover"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#131921]/95 via-[#131921]/75 to-[#131921]/40" />
-        <div className="relative mx-auto flex max-w-7xl flex-col justify-center px-4 py-14 md:px-6 md:py-20">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="max-w-2xl text-white"
-          >
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
-              {COMPANY.name}
-            </p>
-            <h1 className="display-font mt-3 text-4xl font-bold leading-tight md:text-5xl">
-              Tender-ready industrial & IT hardware — quote in minutes
-            </h1>
-            <p className="mt-4 max-w-xl text-base text-white/80 md:text-lg">
-              Industrial networking, enterprise servers & storage, test & measurement,
-              PLC automation, and backup power — genuine OEM, with datasheets, HS codes
-              and origin docs for government tenders and enterprise procurement across Pakistan.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild size="lg">
-                <Link href="/products">Shop catalog</Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="border-white/30 bg-white/10 text-white hover:bg-white/20"
-              >
-                <Link href="/inquiry">Request quote</Link>
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      </div>
+    <section className="border-b border-[var(--border)] bg-[var(--surface)]">
+      <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-10 md:px-6 md:py-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)]">
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45 }}
+        >
+          <Logo priority className="h-24 w-auto sm:h-28" />
+          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.18em] text-[#0c2348] dark:text-[#e4c98a]">
+            Rawalpindi supplier · Projects across Pakistan
+          </p>
+          <h1 className="display-font mt-3 max-w-xl text-3xl font-bold leading-tight text-[var(--foreground)] md:text-5xl">
+            Genuine industrial and IT hardware, quoted for the job in front of you.
+          </h1>
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-[var(--muted)] md:text-lg">
+            {COMPANY.name} helps government teams, contractors, data centers, and
+            factories get the manufacturer&apos;s part — not a guess. Share a part
+            number or a bill of materials. We reply with availability, lead time, and
+            a quotation that includes the datasheets, HS codes, and origin details
+            tenders ask for.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <Button asChild size="lg">
+              <Link href="/inquiry">Request a quote</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="#what-we-supply">See what we supply</Link>
+            </Button>
+            <Button asChild size="lg" variant="secondary">
+              <a href={COMPANY.phoneHref}>Call {COMPANY.phone}</a>
+            </Button>
+          </div>
+          <p className="mt-5 max-w-xl text-sm text-[var(--muted)]">
+            Office: {COMPANY.addressShort}. {COMPANY.yearsInBusiness}+ years of
+            quote-first supply. No online payment — you get commercial terms from our team.
+          </p>
+        </motion.div>
 
-      {/* Deal / value strip */}
-      <div className="border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="mx-auto grid max-w-7xl gap-3 px-4 py-3 sm:grid-cols-3 md:px-6">
-          {[
-            {
-              title: "Quote-first pricing",
-              desc: "No public list prices — get terms matched to quantity & specs",
-              href: "/inquiry",
-            },
-            {
-              title: `${COMPANY.yearsInBusiness}+ years trusted supply`,
-              desc: "Reliable sourcing for factories, contractors & workshops",
-              href: "/about",
-            },
-            {
-              title: "Need bulk pricing?",
-              desc: "Send a BOM or multi-SKU list — we respond fast",
-              href: "/inquiry",
-            },
-          ].map((item, i) => (
-            <motion.div
-              key={item.title}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 + i * 0.08 }}
-            >
-              <Link
-                href={item.href}
-                className="block rounded-md border border-[var(--border)] bg-[var(--background)] px-4 py-3 transition hover:border-[var(--accent)]"
-              >
-                <p className="text-sm font-bold text-[var(--foreground)]">{item.title}</p>
-                <p className="mt-0.5 text-xs text-[var(--muted)]">{item.desc}</p>
-              </Link>
-            </motion.div>
-          ))}
-        </div>
+        <motion.div
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.45, delay: 0.08 }}
+          className="rounded-md border border-[var(--border)] bg-[var(--background)] p-5 md:p-6"
+        >
+          <h2 className="display-font text-lg font-bold">What you can ask us for</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">
+            Open a line if you already know the category, or send the requirement and
+            we will match it.
+          </p>
+          <ul className="mt-4 divide-y divide-[var(--border)]">
+            {asks.map((item) => (
+              <li key={item.href}>
+                <Link href={item.href} className="block py-3 transition hover:text-[#0c2348] dark:hover:text-[#e4c98a]">
+                  <span className="block text-sm font-bold">{item.title}</span>
+                  <span className="mt-0.5 block text-xs text-[var(--muted)]">{item.detail}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </motion.div>
       </div>
     </section>
   );

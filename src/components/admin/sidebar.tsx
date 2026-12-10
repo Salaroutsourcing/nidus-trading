@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 
 const links = [
@@ -35,8 +36,9 @@ export function AdminSidebar() {
 
   const nav = (
     <>
-      <Link href="/admin" className="display-font px-2 text-xl font-semibold">
-        Nidus Admin
+      <Link href="/admin" className="flex items-center gap-2 px-1">
+        <Logo variant="mark" linked={false} className="h-10 w-auto" />
+        <span className="display-font text-lg font-semibold">Admin</span>
       </Link>
       <nav className="mt-8 flex flex-1 flex-col gap-1">
         {links.map((link) => {
@@ -74,8 +76,9 @@ export function AdminSidebar() {
     <>
       {/* Mobile top bar */}
       <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 lg:hidden">
-        <Link href="/admin" className="display-font text-lg font-semibold">
-          Nidus Admin
+        <Link href="/admin" className="flex items-center gap-2">
+          <Logo variant="mark" linked={false} className="h-9 w-auto" />
+          <span className="display-font text-lg font-semibold">Admin</span>
         </Link>
         <Button
           variant="ghost"

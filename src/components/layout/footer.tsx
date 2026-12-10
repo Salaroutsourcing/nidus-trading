@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Mail, MapPin, Phone } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 import { COMPANY, LEGAL_LINKS, NAV_LINKS } from "@/lib/constants";
 
 export function Footer() {
@@ -7,12 +8,15 @@ export function Footer() {
     <footer className="mt-12 border-t border-[var(--border)] bg-[var(--steel)] text-white">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 md:grid-cols-4 md:px-6">
         <div className="md:col-span-1">
-          <p className="display-font text-2xl font-bold">{COMPANY.name}</p>
-          <p className="mt-3 text-sm leading-relaxed text-white/75">
-            {COMPANY.tagline}
+          <div className="inline-flex rounded-md bg-white px-3 py-2">
+            <Logo className="h-16 w-auto" />
+          </div>
+          <p className="mt-4 text-sm leading-relaxed text-white/75">
+            Genuine industrial and IT hardware from {COMPANY.city}, quoted for
+            tenders and projects across Pakistan.
           </p>
           <p className="mt-3 text-xs text-white/60">
-            {COMPANY.yearsInBusiness}+ years · B2B & B2C · Quote-first supply
+            {COMPANY.yearsInBusiness}+ years · Quote-first supply · {COMPANY.addressShort}
           </p>
         </div>
 

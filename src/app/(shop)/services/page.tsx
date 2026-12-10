@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { COMPANY } from "@/lib/constants";
 
@@ -35,6 +36,7 @@ const services = [
 export default function ServicesPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 md:px-6">
+      <Logo linked={false} className="mb-6 h-20 w-auto" />
       <h1 className="display-font text-4xl font-bold">Services</h1>
       <p className="mt-2 max-w-2xl text-[var(--muted)]">
         End-to-end trading support for industrial buyers who value reliability,

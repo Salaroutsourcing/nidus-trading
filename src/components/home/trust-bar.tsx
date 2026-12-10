@@ -5,10 +5,10 @@ import { BadgeCheck, Clock3, Factory, Handshake } from "lucide-react";
 import { COMPANY, INDUSTRIES_SERVED } from "@/lib/constants";
 
 const items = [
-  { icon: BadgeCheck, label: "Quality-assured sourcing" },
-  { icon: Clock3, label: `${COMPANY.yearsInBusiness}+ years reliability` },
-  { icon: Factory, label: "B2B + B2C industrial supply" },
-  { icon: Handshake, label: "Fast quote response" },
+  { icon: BadgeCheck, label: "Genuine OEM, with the manufacturer part number" },
+  { icon: Handshake, label: "Datasheets, HS codes, and country of origin" },
+  { icon: Clock3, label: "Most quotations within one business day" },
+  { icon: Factory, label: `${COMPANY.yearsInBusiness}+ years from our ${COMPANY.city} office` },
 ];
 
 export function TrustBar() {

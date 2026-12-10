@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Hero } from "@/components/home/hero";
+import { HowWeHelp } from "@/components/home/how-we-help";
 import { TrustBar } from "@/components/home/trust-bar";
 import { CategoryGrid } from "@/components/home/category-grid";
 import { ProductRow } from "@/components/home/product-row";
@@ -12,6 +13,9 @@ import { withListedCategories } from "@/lib/workshop-tools";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
+  title: "Industrial & IT hardware for tenders and projects",
+  description:
+    "Nidus Trading, in Rawalpindi, supplies genuine industrial and IT hardware for government tenders and enterprise projects across Pakistan. Request a quotation with datasheets, HS codes, and origin documents.",
   alternates: { canonical: "/" },
 };
 
@@ -79,19 +83,25 @@ export default async function HomePage() {
   return (
     <>
       <Hero />
+      <HowWeHelp />
       <TrustBar />
-      <CategoryGrid categories={categoryList} />
+      <CategoryGrid
+        id="what-we-supply"
+        categories={categoryList}
+        title="What we supply"
+        subtitle="Five departments of genuine OEM hardware. Open one if you know the part, or send the job and we will match it."
+      />
 
       <ProductRow
-        title="Best sellers"
-        subtitle="High-demand products — add to quote list for commercial terms."
+        title="Parts clients ask for most"
+        subtitle="Add them to a quote list and we price the quantity you actually need."
         href="/products?sort=featured"
         products={bestSellers.map(mapProduct)}
       />
 
       <ProductRow
-        title="Featured for tenders & projects"
-        subtitle="Genuine OEM picks for networking, data-center, automation, and backup power."
+        title="Often used on tenders and projects"
+        subtitle="Networking, data-center, automation, and backup-power items buyers put on a bill of quantities."
         href="/products?sort=featured"
         products={featured.map(mapProduct)}
       />
@@ -127,10 +137,11 @@ export default async function HomePage() {
       <section className="mx-auto max-w-7xl px-4 py-8 md:px-6">
         <div className="relative overflow-hidden rounded-md border border-[var(--border)] bg-[var(--steel)] px-6 py-10 text-white md:px-10">
           <div className="relative max-w-2xl">
-            <h2 className="display-font text-3xl font-bold">Need bulk pricing?</h2>
+            <h2 className="display-font text-3xl font-bold">Have a list, not a single part?</h2>
             <p className="mt-3 text-white/80">
-              Share your BOM or multi-SKU requirements. We respond with availability
-              and commercial terms for B2B and project orders — no online payment.
+              Send a bill of materials or several part numbers together. We reply
+              with what is available and the commercial terms for the whole
+              requirement. There is no checkout payment — the quotation comes from our team.
             </p>
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild size="lg">

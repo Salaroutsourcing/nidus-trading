@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { FormEvent, Suspense, useEffect, useState } from "react";
+import { Logo } from "@/components/brand/logo";
 import { COMPANY, NAV_LINKS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/store/cart";
@@ -86,19 +87,7 @@ function HeaderInner({ categories = [] }: { categories?: Category[] }) {
       {/* Primary nav */}
       <div className="border-b border-[var(--border)] bg-[var(--surface)]">
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-3 py-3 md:gap-6 md:px-6">
-          <Link href="/" className="group flex shrink-0 items-center gap-2">
-            <span className="flex h-10 w-10 items-center justify-center rounded-md bg-[var(--steel)] text-sm font-bold text-white">
-              NT
-            </span>
-            <span className="leading-tight">
-              <span className="display-font block text-lg font-bold tracking-tight md:text-xl">
-                {COMPANY.name}
-              </span>
-              <span className="hidden text-[10px] uppercase tracking-[0.16em] text-[var(--muted)] sm:block">
-                Industrial Marketplace
-              </span>
-            </span>
-          </Link>
+          <Logo priority className="h-14 w-auto sm:h-[4.5rem]" />
 
           <form onSubmit={onSearch} className="relative mx-auto hidden max-w-2xl flex-1 md:block">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted)]" />
