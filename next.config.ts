@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // Dev is bound to 0.0.0.0 so a port forward can see it. Browsers then
+  // open it as localhost or 127.0.0.1, which Next treats as a different
+  // origin and blocks the client scripts. Without those scripts the admin
+  // form never hydrates and Sign in does not call the login API.
+  allowedDevOrigins: ["localhost", "127.0.0.1"],
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "res.cloudinary.com" },

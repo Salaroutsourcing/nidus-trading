@@ -54,7 +54,7 @@ export default function AdminLoginPage() {
         <p className="mt-2 text-sm text-[var(--muted)]">
           Secure access for Nidus Trading operations.
         </p>
-        <form onSubmit={onSubmit} className="mt-8 space-y-4">
+        <form method="post" onSubmit={onSubmit} className="mt-8 space-y-4">
           <Input
             name="email"
             type="email"
