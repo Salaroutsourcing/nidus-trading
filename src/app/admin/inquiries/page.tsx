@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,14 +14,17 @@ type Inquiry = {
   id: string;
   name: string;
   email: string;
+  phone?: string | null;
   subject: string;
   message: string;
   status: string;
   reply?: string | null;
   productInterest?: string | null;
+  quotations?: { id: string; number: string; status: string }[];
 };
 
 export default function AdminInquiriesPage() {
+  const router = useRouter();
   const [items, setItems] = useState<Inquiry[]>([]);
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState("ALL");
@@ -41,6 +46,19 @@ export default function AdminInquiriesPage() {
     void load();
   }, []);
 
+  async function makeQuotation(inquiryId: string) {
+    try {
+      const quote = await adminFetch<{ id: string }>("/api/quotations/from-inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ inquiryId }),
+      });
+      router.push(`/admin/quotations/${quote.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not make the quotation");
+    }
+  }
+
   async function update(id: string, status: string, reply?: string) {
     try {
       await adminFetch(`/api/inquiries/${id}`, {
@@ -60,9 +78,9 @@ export default function AdminInquiriesPage() {
 
   return (
     <div>
-      <h1 className="display-font text-3xl font-semibold">Inquiries</h1>
-      <p className="text-sm text-[var(--muted)]">
-        View, reply, and mark inquiries as converted. Replies are stored for follow-up.
+      <h1 className="display-font text-2xl font-semibold">Inquiries</h1>
+      <p className="text-xs text-[var(--muted)]">
+        Turn a customer inquiry into a quotation. The customer copy shows only your selling price.
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -89,12 +107,9 @@ export default function AdminInquiriesPage() {
           No inquiries in this filter.
         </div>
       ) : (
-        <div className="mt-6 space-y-4">
+        <div className="mt-3 space-y-2">
           {filtered.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5"
-            >
+            <div key={item.id} className="admin-glass p-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">{item.subject}</p>
@@ -118,8 +133,21 @@ export default function AdminInquiriesPage() {
                   setReplies((r) => ({ ...r, [item.id]: e.target.value }))
                 }
               />
-              <div className="mt-3 flex flex-wrap gap-2">
+              <div className="mt-2 flex flex-wrap gap-1.5">
                 <Button
+                  size="sm"
+                  onClick={() => void makeQuotation(item.id)}
+                >
+                  Make quotation
+                </Button>
+                {(item.quotations || []).map((quote) => (
+                  <Link key={quote.id} href={`/admin/quotations/${quote.id}`} className="admin-chip">
+                    {quote.number}
+                  </Link>
+                ))}
+                <Button
+                  size="sm"
+                  variant="secondary"
                   onClick={() =>
                     update(
                       item.id,

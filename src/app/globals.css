@@ -217,6 +217,72 @@ body {
   color: var(--foreground);
 }
 
+.admin-shell {
+  background:
+    radial-gradient(900px 420px at 0% -8%, rgba(230, 126, 34, 0.2), transparent 55%),
+    radial-gradient(680px 360px at 100% 0%, rgba(19, 25, 33, 0.07), transparent 48%),
+    var(--background);
+}
+
+.admin-glass {
+  border-radius: 0.85rem;
+  border: 1px solid color-mix(in srgb, white 50%, var(--border));
+  background: color-mix(in srgb, var(--surface) 58%, transparent);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 10px 28px rgba(15, 23, 32, 0.06);
+}
+
+.admin-private {
+  border-radius: 0.85rem;
+  border: 1px solid rgba(230, 126, 34, 0.38);
+  background: color-mix(in srgb, var(--accent-soft) 78%, transparent);
+  backdrop-filter: blur(18px);
+  padding: 0.7rem;
+}
+
+.admin-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 1.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  padding: 0 0.7rem;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.admin-chip:disabled {
+  opacity: 0.5;
+}
+
+.admin-chip-dark {
+  background: #131921;
+  color: #fff;
+  border-color: transparent;
+}
+
+.admin-chip-accent {
+  background: #e67e22;
+  color: #131921;
+  border-color: transparent;
+}
+
+.admin-input {
+  width: 100%;
+  height: 1.85rem;
+  border-radius: 0.55rem;
+  border: 1px solid var(--border);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  padding: 0 0.45rem;
+  font-size: 12px;
+}
+
+textarea.admin-input {
+  height: auto;
+  padding: 0.4rem 0.45rem;
+}
+
 .prose-nidus {
   line-height: 1.75;
   color: var(--muted);

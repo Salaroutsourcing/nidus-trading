@@ -172,6 +172,7 @@ model Inquiry {
   user            User?     @relation(fields: [userId], references: [id])
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
+  quotations      Quotation[]
 
   @@index([status])
   @@index([email])
@@ -321,6 +322,76 @@ model SalesInvoiceItem {
   sortOrder   Int          @default(0)
 
   @@index([invoiceId])
+}
+
+/// Selling quotation. Cost, source, and expense fields stay in admin APIs.
+/// The public page and customer PDF are built from selling prices only.
+model Quotation {
+  id              String             @id @default(cuid())
+  number          String             @unique
+  publicToken     String             @unique
+  inquiryId       String?
+  inquiry         Inquiry?           @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+  status          String             @default("DRAFT") // DRAFT | SENT | ACCEPTED | DECLINED | EXPIRED | INVOICED
+  customerName    String
+  company         String?
+  email           String?
+  phone           String             @default("")
+  address         String?
+  city            String?
+  ntn             String?
+  validUntil      DateTime?
+  incoterm        String?
+  leadTime        String?
+  paymentTerms    String?
+  deliveryTerms   String?
+  warranty        String?
+  notes           String?
+  internalNotes   String?
+  discount        Float              @default(0)
+  shipping        Float              @default(0)
+  chargeSalesTax  Boolean            @default(false)
+  salesTaxRate    Float              @default(18)
+  salesInvoiceId  String?
+  createdByEmail  String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  items           QuotationItem[]
+  expenses        QuotationExpense[]
+
+  @@index([status])
+  @@index([inquiryId])
+  @@index([createdAt])
+}
+
+model QuotationItem {
+  id          String    @id @default(cuid())
+  quotationId String
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  description String
+  sku         String?
+  unit        String    @default("Nos")
+  quantity    Float
+  sellPrice   Float     @default(0)
+  sourceName  String?
+  sourceRef   String?
+  buyPrice    Float     @default(0)
+  lineExpense Float     @default(0)
+  sortOrder   Int       @default(0)
+
+  @@index([quotationId])
+}
+
+model QuotationExpense {
+  id          String    @id @default(cuid())
+  quotationId String
+  quotation   Quotation @relation(fields: [quotationId], references: [id], onDelete: Cascade)
+  label       String
+  amount      Float     @default(0)
+  note        String?
+  sortOrder   Int       @default(0)
+
+  @@index([quotationId])
 }
 
 model InvoiceEvent {

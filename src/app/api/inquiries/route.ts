@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { prisma } from "@/lib/prisma";
@@ -26,10 +27,24 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const inquiries = await prisma.inquiry.findMany({
-    orderBy: { createdAt: "desc" },
-  });
-  return NextResponse.json(inquiries);
+  try {
+    const inquiries = await prisma.inquiry.findMany({
+      orderBy: { createdAt: "desc" },
+      include: {
+        quotations: {
+          select: { id: true, number: true, status: true },
+          orderBy: { createdAt: "desc" },
+        },
+      },
+    });
+    return NextResponse.json(inquiries);
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") {
+      const inquiries = await prisma.inquiry.findMany({ orderBy: { createdAt: "desc" } });
+      return NextResponse.json(inquiries);
+    }
+    throw error;
+  }
 }
 
 export async function POST(req: NextRequest) {

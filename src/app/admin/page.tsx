@@ -8,6 +8,20 @@ import { Badge } from "@/components/ui/badge";
 
 export const dynamic = "force-dynamic";
 
+async function quoteSnapshot() {
+  try {
+    const openQuotes = await prisma.quotation.count({
+      where: { status: { in: ["DRAFT", "SENT"] } },
+    });
+    return { openQuotes };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") {
+      return { openQuotes: 0 };
+    }
+    throw error;
+  }
+}
+
 async function ledgerSnapshot() {
   try {
     const [issuedInvoices, salesTaxAgg, furtherTaxAgg] = await Promise.all([
@@ -60,12 +74,14 @@ export default async function AdminDashboard() {
     }),
   ]);
   const ledger = await ledgerSnapshot();
+  const quotes = await quoteSnapshot();
   const issuedInvoices = ledger.issuedInvoices;
   const salesTaxCollected = ledger.salesTaxCollected;
 
   const stats = [
     { label: "Orders / Quotes", value: String(orders), href: "/admin/orders" },
     { label: "Pending pricing", value: String(pendingQuotes), href: "/admin/invoices/orders" },
+    { label: "Open quotations", value: String(quotes.openQuotes), href: "/admin/quotations" },
     { label: "Issued invoices", value: String(issuedInvoices), href: "/admin/invoices" },
     { label: "Sales tax collected", value: formatPKR(salesTaxCollected), href: "/admin/invoices" },
     { label: "New Inquiries", value: String(inquiries), href: "/admin/inquiries" },
@@ -84,17 +100,17 @@ export default async function AdminDashboard() {
         Welcome back, {session.user.name || "Admin"}
       </p>
 
-      <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-2 gap-2 xl:grid-cols-4">
         {stats.map((stat) => (
           <Link
             key={stat.label}
             href={stat.href}
-            className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5 transition hover:border-[var(--accent)]"
+            className="admin-glass p-3 transition hover:border-[var(--accent)]"
           >
-            <p className="text-xs uppercase tracking-wider text-[var(--muted)]">
+            <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
               {stat.label}
             </p>
-            <p className="mt-2 text-2xl font-bold">{stat.value}</p>
+            <p className="mt-1 text-lg font-bold leading-none">{stat.value}</p>
           </Link>
         ))}
       </div>

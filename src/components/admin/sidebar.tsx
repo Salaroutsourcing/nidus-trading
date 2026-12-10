@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import {
   FileText,
   LayoutDashboard,
+  ScrollText,
   LogOut,
   Menu,
   MessageSquare,
@@ -23,6 +24,7 @@ const links = [
   { href: "/admin/products", label: "Products", icon: Package },
   { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
   { href: "/admin/invoices", label: "Invoices", icon: FileText },
+  { href: "/admin/quotations", label: "Quotations", icon: ScrollText },
   { href: "/admin/inquiries", label: "Inquiries", icon: MessageSquare },
   { href: "/admin/blog", label: "Blog", icon: Newspaper },
 ];
@@ -35,10 +37,10 @@ export function AdminSidebar() {
 
   const nav = (
     <>
-      <Link href="/admin" className="display-font px-2 text-xl font-semibold">
+      <Link href="/admin" className="display-font px-2 text-lg font-semibold">
         Nidus Admin
       </Link>
-      <nav className="mt-8 flex flex-1 flex-col gap-1">
+      <nav className="mt-4 flex flex-1 flex-col gap-0.5">
         {links.map((link) => {
           const active =
             link.href === "/admin"
@@ -49,7 +51,7 @@ export function AdminSidebar() {
               key={link.href}
               href={link.href}
               className={cn(
-                "flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium text-[var(--muted)] transition hover:bg-white/10 hover:text-[var(--foreground)]",
+                "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[var(--muted)] transition hover:bg-white/30 hover:text-[var(--foreground)]",
                 active && "bg-[var(--accent-soft)] text-[var(--foreground)]"
               )}
             >
@@ -101,7 +103,7 @@ export function AdminSidebar() {
         </>
       )}
 
-      <aside className="glass hidden h-full w-64 shrink-0 flex-col border-r border-[var(--border)] p-4 lg:flex">
+      <aside className="admin-glass m-2 hidden h-[calc(100vh-1rem)] w-52 shrink-0 flex-col p-3 lg:flex">
         {nav}
       </aside>
     </>
