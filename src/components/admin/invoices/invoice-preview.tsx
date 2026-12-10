@@ -50,33 +50,23 @@ export function InvoicePreview(props: InvoicePreviewProps) {
     props.status === "VOID" ? "Void" : props.status === "ISSUED" ? "Issued" : "Draft";
 
   return (
-    <article className="overflow-hidden rounded-md border border-[#d7dee6] bg-white text-[#131921] shadow-[0_16px_40px_rgba(19,25,33,0.12)]">
-      <header className="bg-[#131921] px-5 py-4 text-white">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#f0a04b]">
-              Nidus Trading
-            </p>
-            <h2 className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold">
-              {title}
-            </h2>
-            <p className="mt-1 max-w-[220px] text-[11px] leading-4 text-white/70">
-              {COMPANY.addressShort}
-            </p>
-          </div>
-          <div className="text-right">
-            <p className="font-mono text-sm font-semibold text-[#f0a04b]">
-              {props.referenceNumber || "Assigned on save"}
-            </p>
-            <p className="mt-1 text-[11px] uppercase tracking-wider text-white/70">{stamp}</p>
-          </div>
+    <article className="overflow-hidden rounded-md border border-[#e3e8ee] bg-white text-[#0c2348] shadow-[0_16px_40px_rgba(12,35,72,0.08)]">
+      <header className="flex items-start justify-between gap-3 px-4 pb-2 pt-4">
+        <div>
+          <img src="/brand/nidus-logo.png" alt="Nidus Trading" className="h-12 w-auto" />
+          <h2 className="mt-1 text-[11px] font-bold tracking-wide text-[#8a641f]">{title.toUpperCase()}</h2>
+        </div>
+        <div className="text-right text-[11px] leading-4">
+          <p className="font-bold">Invoice #: {props.referenceNumber || "On save"}</p>
+          <p className="text-[#5a6570]">Status: {stamp.toUpperCase()}</p>
+          {props.kind === "COMMERCIAL" && <p className="text-[#5a6570]">No sales tax charged</p>}
         </div>
       </header>
-      <div className="h-1 bg-[#e67e22]" />
-      <div className="space-y-4 px-5 py-4 text-sm">
+      <div className="mx-4 border-t border-[#d9e0e7]" />
+      <div className="space-y-3 px-4 py-3 text-sm">
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div>
-            <p className="font-semibold uppercase tracking-wider text-[#e67e22]">Bill to</p>
+            <p className="font-semibold text-[#8a641f]">Bill To</p>
             <p className="mt-1 font-semibold">{props.buyerName || "Customer name"}</p>
             {props.buyerCompany && <p>{props.buyerCompany}</p>}
             <p className="text-[#5c6b7a]">
@@ -87,7 +77,7 @@ export function InvoicePreview(props: InvoicePreviewProps) {
             {props.buyerStrn && <p>STRN {props.buyerStrn}</p>}
           </div>
           <div>
-            <p className="font-semibold uppercase tracking-wider text-[#e67e22]">From</p>
+            <p className="font-semibold text-[#8a641f]">Ship From</p>
             <p className="mt-1 font-semibold">{COMPANY.name}</p>
             <p className="text-[#5c6b7a]">{COMPANY.phone}</p>
             <p className="text-[#5c6b7a]">
@@ -111,10 +101,10 @@ export function InvoicePreview(props: InvoicePreviewProps) {
         </dl>
 
         <table className="w-full text-left text-xs">
-          <thead className="border-b border-[#d7dee6] text-[#5c6b7a]">
+          <thead className="bg-[#0c2348] text-white">
             <tr>
-              <th className="py-1 font-medium">Item</th>
-              <th className="py-1 text-right font-medium">Amount</th>
+              <th className="px-2 py-1.5 font-semibold">Item</th>
+              <th className="px-2 py-1.5 text-right font-semibold">Amount</th>
             </tr>
           </thead>
           <tbody>
@@ -165,18 +155,19 @@ export function InvoicePreview(props: InvoicePreviewProps) {
               <Row label="Sales tax" value="Not charged" />
             )}
             {props.shipping > 0 && <Row label="Shipping" value={formatInvoiceMoney(props.shipping)} />}
-            <div className="flex items-center justify-between border-t border-[#131921] pt-2 text-sm font-bold">
-              <dt>Total due</dt>
-              <dd>{formatInvoiceMoney(props.total)}</dd>
+            <div className="flex items-center justify-between pt-1 text-sm font-bold text-[#0c2348]">
+              <dt>Total</dt>
+              <dd className="text-[#8a641f]">{formatInvoiceMoney(props.total)}</dd>
             </div>
           </dl>
         )}
 
         {props.systemGenerated && (
-          <p className="rounded-md border border-[#e67e22] bg-[#fbf6ef] px-2 py-1.5 text-[11px] font-semibold leading-4 text-[#131921]">
+          <p className="text-[11px] font-semibold leading-4 text-[#0c2348]">
             This invoice is system generated and paid. Stamp and signature are not required.
           </p>
         )}
+        <p className="text-[11px] font-bold text-[#0c2348]">Thank you for choosing Nidus Trading.</p>
         {props.poNumber && <p className="text-xs text-[#5c6b7a]">PO {props.poNumber}</p>}
         {props.notes && <p className="text-xs text-[#5c6b7a]">{props.notes}</p>}
         <p className="text-[11px] leading-4 text-[#5c6b7a]">

@@ -678,16 +678,8 @@ export async function issueInvoice(id: string, actor: string) {
   if (num(current.total) <= 0) {
     throw new InvoiceError("Enter prices before issuing. The total has to be more than zero.", 400);
   }
-  if (current.kind === "SALES_TAX") {
-    if (!settings.sellerNtn || !settings.sellerStrn) {
-      throw new InvoiceError(
-        "Add Nidus Trading's NTN and STRN in invoice settings before issuing a sales tax invoice.",
-        400
-      );
-    }
-    if (current.buyerRegistered && !current.party.ntn) {
-      throw new InvoiceError("A registered buyer needs an NTN on the sales tax invoice.", 400);
-    }
+  if (current.kind === "SALES_TAX" && current.buyerRegistered && !current.party.ntn) {
+    throw new InvoiceError("A registered buyer needs an NTN on the sales tax invoice.", 400);
   }
   const issuedAt = new Date();
   const retainUntil =

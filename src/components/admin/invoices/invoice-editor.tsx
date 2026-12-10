@@ -235,6 +235,18 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             },
             body: JSON.stringify(body),
           });
+      if (issueAfter && settings && (settings.sellerNtn.trim() || settings.sellerStrn.trim())) {
+        try {
+          const savedSettings = await adminFetch<InvoiceSettingsDTO>("/api/invoices/ledger/settings", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(settings),
+          });
+          setSettings(savedSettings);
+        } catch (error) {
+          toast.error(error instanceof Error ? error.message : "NTN was not saved. The invoice will still be issued.");
+        }
+      }
       if (issueAfter) {
         saved = await adminFetch<InvoiceDTO>(`/api/invoices/ledger/${saved.id}/issue`, {
           method: "POST",
@@ -425,11 +437,28 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
                     {settings ? ` (${settings.furtherTaxRate}%)` : ""}
                   </label>
                 )}
-                {settings && (!settings.sellerNtn || !settings.sellerStrn) && (
-                  <p className="text-sm text-amber-700 sm:col-span-2 dark:text-amber-300">
-                    Add Nidus Trading&apos;s NTN and STRN in invoice settings before you issue
-                    this sales tax invoice. You can still save the draft.
-                  </p>
+                {settings && (
+                  <>
+                    <label className="text-xs">
+                      <span className="mb-1 block text-[var(--muted)]">Nidus NTN</span>
+                      <Input
+                        value={settings.sellerNtn}
+                        disabled={readOnly}
+                        onChange={(event) => setSettings({ ...settings, sellerNtn: event.target.value })}
+                      />
+                    </label>
+                    <label className="text-xs">
+                      <span className="mb-1 block text-[var(--muted)]">Nidus STRN</span>
+                      <Input
+                        value={settings.sellerStrn}
+                        disabled={readOnly}
+                        onChange={(event) => setSettings({ ...settings, sellerStrn: event.target.value })}
+                      />
+                    </label>
+                    <p className="text-[10px] text-[var(--muted)] sm:col-span-2">
+                      Optional. Saved for Nidus Trading and printed on the sales tax invoice when filled.
+                    </p>
+                  </>
                 )}
               </div>
             )}
