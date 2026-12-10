@@ -14,7 +14,7 @@ const items = [
 export function TrustBar() {
   return (
     <section className="border-b border-[var(--border)] bg-[var(--surface)]">
-      <div className="mx-auto max-w-7xl px-4 py-6 md:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-4 md:px-6">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {items.map((item, i) => (
             <motion.div

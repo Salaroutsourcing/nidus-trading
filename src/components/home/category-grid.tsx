@@ -53,7 +53,7 @@ export function CategoryGrid({
   id?: string;
 }) {
   return (
-    <section id={id} className="mx-auto max-w-7xl scroll-mt-28 px-4 py-8 md:px-6">
+    <section id={id} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-5 md:px-6">
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <h2 className="display-font text-2xl font-bold md:text-3xl">{title}</h2>
