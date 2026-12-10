@@ -1,94 +1,84 @@
-"use client";
-
-import Image from "next/image";
 import Link from "next/link";
-import { motion } from "framer-motion";
 import { COMPANY } from "@/lib/constants";
-import { Button } from "@/components/ui/button";
+
+const lanes = [
+  {
+    title: "Networking",
+    detail: "Switches, fiber, radios",
+    href: "/products?category=industrial-networking-telecom",
+  },
+  {
+    title: "Servers & storage",
+    detail: "Power, RAID, tape, racks",
+    href: "/products?category=enterprise-server-storage",
+  },
+  {
+    title: "Test instruments",
+    detail: "OTDR, thermal, analyzers",
+    href: "/products?category=test-measurement-calibration",
+  },
+  {
+    title: "PLC & drives",
+    detail: "Automation and transmitters",
+    href: "/products?category=automation-plc-process-control",
+  },
+  {
+    title: "Backup power",
+    detail: "UPS, batteries, surge",
+    href: "/products?category=power-quality-backup",
+  },
+];
 
 export function Hero() {
   return (
-    <section className="relative overflow-hidden">
-      <div className="relative min-h-[320px] md:min-h-[380px]">
-        <Image
-          src="https://images.unsplash.com/photo-1565793298595-6a879b1d9492?auto=format&fit=crop&w=1800&q=80"
-          alt="Industrial warehouse supply"
-          fill
-          priority
-          className="object-cover"
-          sizes="100vw"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#131921]/95 via-[#131921]/75 to-[#131921]/40" />
-        <div className="relative mx-auto flex max-w-7xl flex-col justify-center px-4 py-14 md:px-6 md:py-20">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="max-w-2xl text-white"
-          >
-            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-[var(--accent)]">
-              {COMPANY.name}
-            </p>
-            <h1 className="display-font mt-3 text-4xl font-bold leading-tight md:text-5xl">
-              Tender-ready industrial & IT hardware — quote in minutes
-            </h1>
-            <p className="mt-4 max-w-xl text-base text-white/80 md:text-lg">
-              Industrial networking, enterprise servers & storage, test & measurement,
-              PLC automation, and backup power — genuine OEM, with datasheets, HS codes
-              and origin docs for government tenders and enterprise procurement across Pakistan.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Button asChild size="lg">
-                <Link href="/products">Shop catalog</Link>
-              </Button>
-              <Button
-                asChild
-                size="lg"
-                variant="outline"
-                className="border-white/30 bg-white/10 text-white hover:bg-white/20"
-              >
-                <Link href="/inquiry">Request quote</Link>
-              </Button>
-            </div>
-          </motion.div>
-        </div>
-      </div>
-
-      {/* Deal / value strip */}
-      <div className="border-b border-[var(--border)] bg-[var(--surface)]">
-        <div className="mx-auto grid max-w-7xl gap-3 px-4 py-3 sm:grid-cols-3 md:px-6">
-          {[
-            {
-              title: "Quote-first pricing",
-              desc: "No public list prices — get terms matched to quantity & specs",
-              href: "/inquiry",
-            },
-            {
-              title: `${COMPANY.yearsInBusiness}+ years trusted supply`,
-              desc: "Reliable sourcing for factories, contractors & workshops",
-              href: "/about",
-            },
-            {
-              title: "Need bulk pricing?",
-              desc: "Send a BOM or multi-SKU list — we respond fast",
-              href: "/inquiry",
-            },
-          ].map((item, i) => (
-            <motion.div
-              key={item.title}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.15 + i * 0.08 }}
+    <section className="border-b border-[var(--border)] bg-[var(--background)]">
+      <div className="mx-auto grid max-w-7xl gap-3 px-3 py-3 md:px-6 md:py-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+        <div className="flex flex-col justify-center rounded-md bg-[#232f3e] px-5 py-5 text-white md:px-7">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#e4c98a]">
+            Quote desk · Genuine OEM · {COMPANY.city}
+          </p>
+          <h1 className="display-font mt-2 max-w-xl text-2xl font-bold leading-tight md:text-3xl">
+            Find the part. We send the quotation.
+          </h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80">
+            Search the catalog or send a bill of materials. Availability, lead time,
+            and commercial terms come back from our team — with datasheets, HS codes,
+            and origin for tenders.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <Link
+              href="/inquiry"
+              className="rounded-md bg-[var(--accent)] px-4 py-2 text-sm font-bold text-[#131921] hover:bg-[var(--accent-hover)]"
             >
-              <Link
-                href={item.href}
-                className="block rounded-md border border-[var(--border)] bg-[var(--background)] px-4 py-3 transition hover:border-[var(--accent)]"
-              >
-                <p className="text-sm font-bold text-[var(--foreground)]">{item.title}</p>
-                <p className="mt-0.5 text-xs text-[var(--muted)]">{item.desc}</p>
-              </Link>
-            </motion.div>
+              Request a quote
+            </Link>
+            <Link
+              href="/track-order"
+              className="rounded-md border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10"
+            >
+              Track a quote
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
+          {lanes.map((lane) => (
+            <Link
+              key={lane.href}
+              href={lane.href}
+              className="rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-3 transition hover:border-[var(--accent)]"
+            >
+              <span className="block text-sm font-bold">{lane.title}</span>
+              <span className="mt-0.5 block text-xs text-[var(--muted)]">{lane.detail}</span>
+            </Link>
           ))}
+          <Link
+            href="/inquiry"
+            className="flex flex-col justify-center rounded-md bg-[var(--accent-soft)] px-3 py-3"
+          >
+            <span className="block text-sm font-bold">Have a list?</span>
+            <span className="mt-0.5 block text-xs text-[var(--muted)]">Send the whole BOM</span>
+          </Link>
         </div>
       </div>
     </section>

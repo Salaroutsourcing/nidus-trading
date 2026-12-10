@@ -1,4 +1,5 @@
 import { Mail, Phone, MessageCircle, Clock, MapPin } from "lucide-react";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { COMPANY } from "@/lib/constants";
 import Link from "next/link";
@@ -12,6 +13,7 @@ export const metadata = {
 export default function ContactPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 md:px-6">
+      <Logo linked={false} className="mb-6 h-20 w-auto" />
       <h1 className="display-font text-4xl font-bold">Contact Us</h1>
       <p className="mt-2 text-[var(--muted)]">
         Reach our team for product availability, quotations, and project support.

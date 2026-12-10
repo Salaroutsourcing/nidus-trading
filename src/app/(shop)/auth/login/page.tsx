@@ -5,6 +5,7 @@ import { FormEvent, useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -33,6 +34,7 @@ export default function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md px-4 py-16">
+      <Logo className="mb-6 h-20 w-auto" />
       <h1 className="display-font text-4xl font-semibold">Sign in</h1>
       <p className="mt-2 text-sm text-[var(--muted)]">
         Access your Nidus Trading account.

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { COMPANY, INDUSTRIES_SERVED } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 
@@ -11,6 +12,7 @@ export const metadata = {
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 md:px-6">
+      <Logo linked={false} className="mb-6 h-24 w-auto sm:h-28" />
       <h1 className="display-font text-4xl font-bold md:text-5xl">
         About {COMPANY.name}
       </h1>

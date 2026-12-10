@@ -29,6 +29,13 @@ export default function GlobalError({
         }}
       >
         <div style={{ maxWidth: "34rem" }}>
+          <img
+            src="/brand/nidus-logo.png"
+            alt="Nidus Trading"
+            width={220}
+            height={107}
+            style={{ height: 72, width: "auto", margin: "0 auto 1.25rem" }}
+          />
           <h1 style={{ fontSize: "1.75rem", fontWeight: 700 }}>
             Nidus Trading is temporarily unavailable
           </h1>

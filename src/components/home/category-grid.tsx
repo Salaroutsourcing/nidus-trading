@@ -41,17 +41,23 @@ type Category = {
   image?: string | null;
 };
 
-export function CategoryGrid({ categories }: { categories: Category[] }) {
+export function CategoryGrid({
+  categories,
+  title = "Shop by department",
+  subtitle = "High-demand industrial departments — browse and add to your quote list.",
+  id,
+}: {
+  categories: Category[];
+  title?: string;
+  subtitle?: string;
+  id?: string;
+}) {
   return (
-    <section className="mx-auto max-w-7xl px-4 py-8 md:px-6">
+    <section id={id} className="mx-auto max-w-7xl scroll-mt-24 px-4 py-5 md:px-6">
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
-          <h2 className="display-font text-2xl font-bold md:text-3xl">
-            Shop by department
-          </h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            High-demand industrial departments — browse and add to your quote list.
-          </p>
+          <h2 className="display-font text-2xl font-bold md:text-3xl">{title}</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">{subtitle}</p>
         </div>
         <Link
           href="/categories"

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { COMPANY } from "@/lib/constants";
 
@@ -10,7 +11,8 @@ export const metadata = {
 export default function NotFound() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-24 text-center md:px-6">
-      <p className="display-font text-6xl font-bold text-[var(--accent)]">404</p>
+      <Logo className="mx-auto h-20 w-auto" />
+      <p className="display-font mt-6 text-6xl font-bold text-[var(--accent)]">404</p>
       <h1 className="display-font mt-4 text-3xl font-bold md:text-4xl">
         We couldn&apos;t find that page
       </h1>

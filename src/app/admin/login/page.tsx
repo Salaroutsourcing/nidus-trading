@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { getSession, signIn, signOut } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -50,6 +51,7 @@ export default function AdminLoginPage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
       <div className="w-full max-w-md rounded-md border border-[var(--border)] bg-[var(--surface)] p-8 shadow-sm">
+        <Logo linked={false} className="mb-6 h-20 w-auto" />
         <h1 className="display-font text-3xl font-semibold">Admin Portal</h1>
         <p className="mt-2 text-sm text-[var(--muted)]">
           Secure access for Nidus Trading operations.

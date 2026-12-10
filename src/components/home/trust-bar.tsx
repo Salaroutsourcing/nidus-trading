@@ -5,16 +5,16 @@ import { BadgeCheck, Clock3, Factory, Handshake } from "lucide-react";
 import { COMPANY, INDUSTRIES_SERVED } from "@/lib/constants";
 
 const items = [
-  { icon: BadgeCheck, label: "Quality-assured sourcing" },
-  { icon: Clock3, label: `${COMPANY.yearsInBusiness}+ years reliability` },
-  { icon: Factory, label: "B2B + B2C industrial supply" },
-  { icon: Handshake, label: "Fast quote response" },
+  { icon: BadgeCheck, label: "Genuine OEM, with the manufacturer part number" },
+  { icon: Handshake, label: "Datasheets, HS codes, and country of origin" },
+  { icon: Clock3, label: "Most quotations within one business day" },
+  { icon: Factory, label: `${COMPANY.yearsInBusiness}+ years from our ${COMPANY.city} office` },
 ];
 
 export function TrustBar() {
   return (
     <section className="border-b border-[var(--border)] bg-[var(--surface)]">
-      <div className="mx-auto max-w-7xl px-4 py-6 md:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-4 md:px-6">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {items.map((item, i) => (
             <motion.div
