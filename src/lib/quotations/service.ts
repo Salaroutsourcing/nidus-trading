@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { InvoiceError } from "@/lib/invoices/errors";
 import { businessYear, cleanText, emptyToNull } from "@/lib/invoices/format";
 import { createDraft } from "@/lib/invoices/service";
+import { ensureLedgerSchema } from "@/lib/ledger-schema";
 import type { QuoteBody } from "@/lib/quotations/schema";
 import type {
   QuoteAdmin,
@@ -211,6 +212,7 @@ async function load(id: string) {
 
 export async function listQuotations(): Promise<QuoteListItem[]> {
   try {
+    await ensureLedgerSchema();
     const rows = await prisma.quotation.findMany({
       include,
       orderBy: { updatedAt: "desc" },
@@ -474,6 +476,7 @@ export async function quotationToInvoice(id: string, actor: string) {
 
 export async function publicQuotation(token: string) {
   try {
+    await ensureLedgerSchema();
     const record = await prisma.quotation.findUnique({ where: { publicToken: token }, include });
     if (!record) return null;
     return toPublic(present(record));

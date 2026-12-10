@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { InvoiceError } from "@/lib/invoices/errors";
+import { ensureLedgerSchema } from "@/lib/ledger-schema";
 
 const REFERENCE_FUNCTION = `
 CREATE OR REPLACE FUNCTION invoice_reference_guard()
@@ -118,6 +119,7 @@ $fn$;
 let ready: Promise<void> | null = null;
 
 async function install() {
+  await ensureLedgerSchema();
   const statements = [
     REFERENCE_FUNCTION,
     INVOICE_FUNCTION,
