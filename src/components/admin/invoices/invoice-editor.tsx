@@ -311,18 +311,17 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
   }
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="invoice-desk">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <Link href="/admin/invoices" className="text-sm text-[var(--accent)]">
+          <Link href="/admin/invoices" className="text-[11px] text-[var(--muted)]">
             All invoices
           </Link>
-          <h1 className="display-font mt-1 text-3xl font-semibold">
+          <h1 className="display-font text-xl font-semibold">
             {invoice ? invoice.referenceNumber : "New invoice"}
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            One click switches this draft between a sales tax invoice and an invoice without
-            sales tax. The reference is saved with this customer and is never reused.
+          <p className="text-[11px] text-[var(--muted)]">
+            One click switches this draft between a sales tax invoice and an invoice without sales tax. The reference stays with this customer.
           </p>
         </div>
         {invoice && (
@@ -338,7 +337,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
       </div>
 
       {invoice && (
-        <div className="mt-4 rounded-md border border-[var(--border)] bg-[var(--accent-soft)] px-4 py-3 text-sm">
+        <div className="admin-glass px-2.5 py-2 text-xs">
           <p className="font-semibold">
             Locked to {invoice.party.name} · Customer {invoice.customerReference}
           </p>
@@ -349,11 +348,11 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
         </div>
       )}
 
-      <div className="mt-6 grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_390px]">
-        <div className="space-y-5">
-          <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+      <div className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_340px]">
+        <div className="space-y-2">
+          <section className="admin-glass p-2.5">
             <h2 className="font-semibold">Sales tax</h2>
-            <div className="mt-3 grid gap-2 sm:grid-cols-2" role="group" aria-label="Invoice tax type">
+            <div className="mt-2 grid gap-1.5 sm:grid-cols-2" role="group" aria-label="Invoice tax type">
               <TaxChoice
                 pressed={form.kind === "COMMERCIAL"}
                 disabled={readOnly || busy}
@@ -418,7 +417,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             )}
           </section>
 
-          <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+          <section className="admin-glass p-2.5">
             <h2 className="font-semibold">Customer</h2>
             {!invoiceId && matches.length > 0 && !form.partyId && (
               <ul className="mt-3 overflow-hidden rounded-md border border-[var(--border)]">
@@ -548,7 +547,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             </div>
           </section>
 
-          <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+          <section className="admin-glass p-2.5">
             <div className="flex items-center justify-between gap-3">
               <h2 className="font-semibold">Lines</h2>
               {!readOnly && (
@@ -564,7 +563,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             </div>
             <div className="mt-3 space-y-3">
               {form.items.map((line, index) => (
-                <div key={line.key} className="rounded-md border border-[var(--border)] p-3">
+                <div key={line.key} className="rounded-lg border border-white/70 bg-white/35 p-2">
                   <div className="grid gap-2 sm:grid-cols-6">
                     <label className="text-sm sm:col-span-3">
                       <span className="mb-1 block text-xs text-[var(--muted)]">Description</span>
@@ -586,7 +585,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
                     <label className="text-sm">
                       <span className="mb-1 block text-xs text-[var(--muted)]">Unit</span>
                       <select
-                        className="flex h-11 w-full rounded-xl border border-[var(--border)] bg-white/40 px-3 text-sm dark:bg-white/5"
+                        className="admin-input"
                         value={line.unit}
                         disabled={readOnly}
                         onChange={(event) => patchLine(line.key, { unit: event.target.value })}
@@ -693,7 +692,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             </div>
           )}
           {invoice && invoice.status !== "VOID" && (
-            <section className="rounded-md border border-[var(--border)] p-4">
+            <section className="admin-glass p-2.5">
               <h2 className="font-semibold">Void this invoice</h2>
               <p className="mt-1 text-sm text-[var(--muted)]">
                 Voiding keeps the record and the reference with {invoice.party.name}. The number
@@ -770,10 +769,10 @@ function TaxChoice({
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-md border px-3 py-3 text-left transition ${
+      className={`rounded-lg border px-2.5 py-2 text-left text-xs transition ${
         pressed
           ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-          : "border-[var(--border)] hover:border-[var(--accent)]"
+          : "border-[var(--border)] bg-white/40 hover:border-[var(--accent)]"
       }`}
     >
       <span className="block font-semibold">{title}</span>

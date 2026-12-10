@@ -201,13 +201,12 @@ export function InvoiceLedger() {
   const summary = list?.summary;
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="invoice-desk">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="display-font text-3xl font-semibold">Invoices</h1>
-          <p className="mt-1 max-w-2xl text-sm text-[var(--muted)]">
-            Premium sales-tax and commercial invoices for Nidus Trading. Every reference is
-            saved with one customer for at least 10 years and is never issued to anyone else.
+          <h1 className="display-font text-xl font-semibold">Invoices</h1>
+          <p className="text-[11px] text-[var(--muted)]">
+            One click makes a sales tax invoice, or leave it without sales tax. Each reference stays with one customer for 10 years.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -220,14 +219,14 @@ export function InvoiceLedger() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Issued" value={String(summary?.issued ?? 0)} />
         <Stat label="Drafts" value={String(summary?.drafts ?? 0)} />
         <Stat label="Sales tax collected" value={formatInvoiceMoney(summary?.salesTaxCollected ?? 0)} />
         <Stat label="Issued without sales tax" value={formatInvoiceMoney(summary?.commercialTotal ?? 0)} />
       </div>
 
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1.5">
         <TabButton active={tab === "invoices"} onClick={() => setTab("invoices")}>
           Invoices
         </TabButton>
@@ -248,7 +247,7 @@ export function InvoiceLedger() {
       </div>
 
       {tab !== "settings" && (
-        <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_auto_auto_auto_auto]">
+        <div className="grid gap-1.5 sm:grid-cols-[1fr_auto_auto_auto_auto]">
           <Input
             placeholder="Search reference, customer, NTN, phone"
             value={q}
@@ -283,7 +282,7 @@ export function InvoiceLedger() {
       )}
 
       {tab === "invoices" && (
-        <div className="mt-4 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <div className="admin-glass overflow-hidden">
           {loading ? (
             <p className="p-6 text-sm text-[var(--muted)]">Loading invoices…</p>
           ) : !list || list.invoices.length === 0 ? (
@@ -376,7 +375,7 @@ export function InvoiceLedger() {
       )}
 
       {tab === "register" && (
-        <div className="mt-4 overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <div className="admin-glass overflow-hidden">
           <p className="border-b border-[var(--border)] px-4 py-3 text-sm text-[var(--muted)]">
             Each reference below is permanently assigned to the customer shown. Finished and
             voided numbers stay here and are never given to another person.
@@ -426,7 +425,7 @@ export function InvoiceLedger() {
       )}
 
       {tab === "settings" && settings && (
-        <section className="mt-4 max-w-2xl rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
+        <section className="admin-glass max-w-2xl p-2.5">
           <h2 className="font-semibold">Nidus Trading tax identity</h2>
           <p className="mt-1 text-sm text-[var(--muted)]">
             These details print on every sales tax invoice and are frozen on the document when
@@ -485,14 +484,14 @@ export function InvoiceLedger() {
       )}
 
       {tab === "invoices" && orders.length > 0 && (
-        <section className="mt-8">
-          <h2 className="text-lg font-semibold">Start from a quote order</h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">
+        <section>
+          <h2 className="text-sm font-semibold">Start from a quote order</h2>
+          <p className="text-[11px] text-[var(--muted)]">
             This copies the customer and lines into the ledger and assigns a reference that stays
             with that customer. It starts without sales tax — switch it in one click if you need
             a sales tax invoice.
           </p>
-          <ul className="mt-3 divide-y divide-[var(--border)] overflow-hidden rounded-md border border-[var(--border)] bg-[var(--surface)]">
+          <ul className="admin-glass mt-1.5 divide-y divide-[var(--border)] overflow-hidden">
             {orders.map((order) => (
               <li key={order.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                 <div>
@@ -520,9 +519,9 @@ export function InvoiceLedger() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-4">
-      <p className="text-xs uppercase tracking-wider text-[var(--muted)]">{label}</p>
-      <p className="mt-2 text-xl font-bold">{value}</p>
+    <div className="admin-glass p-2.5">
+      <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{label}</p>
+      <p className="mt-1 text-lg font-bold leading-none">{value}</p>
     </div>
   );
 }
@@ -540,9 +539,7 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-md px-3 py-2 text-sm font-semibold ${
-        active ? "bg-[var(--accent-soft)] text-[var(--foreground)]" : "text-[var(--muted)]"
-      }`}
+      className={`admin-chip ${active ? "admin-chip-dark" : ""}`}
     >
       {children}
     </button>
@@ -565,7 +562,7 @@ function Select({
       aria-label={ariaLabel}
       value={value}
       onChange={(event) => onChange(event.target.value)}
-      className="h-11 rounded-xl border border-[var(--border)] bg-white/40 px-3 text-sm dark:bg-white/5"
+      className="admin-input w-auto"
     >
       {children}
     </select>
