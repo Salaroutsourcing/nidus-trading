@@ -42,6 +42,8 @@ export const draftSchema = z
     notes: z.string().trim().max(2000).optional().or(z.literal("")),
     terms: z.string().trim().max(2000).optional().or(z.literal("")),
     paymentDetails: z.string().trim().max(1000).optional().or(z.literal("")),
+    hiddenChargePercent: z.number().min(0).max(100).default(0),
+    systemGenerated: z.boolean().default(false),
   })
   .refine((value) => Boolean(value.partyId || value.customer), {
     message: "Choose a saved customer or enter a new one.",
@@ -60,6 +62,8 @@ export const updateDraftSchema = z.object({
   notes: z.string().trim().max(2000).optional().or(z.literal("")),
   terms: z.string().trim().max(2000).optional().or(z.literal("")),
   paymentDetails: z.string().trim().max(1000).optional().or(z.literal("")),
+  hiddenChargePercent: z.number().min(0).max(100).default(0),
+  systemGenerated: z.boolean().default(false),
 });
 
 export const taxModeSchema = z.object({
@@ -83,6 +87,10 @@ export const settingsSchema = z.object({
 
 export const fromOrderSchema = z.object({
   orderId: z.string().min(8).max(40),
+});
+
+export const fromInquirySchema = z.object({
+  inquiryId: z.string().min(8).max(40),
 });
 
 export function firstIssue(error: z.ZodError) {

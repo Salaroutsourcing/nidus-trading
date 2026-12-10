@@ -21,6 +21,7 @@ type Inquiry = {
   reply?: string | null;
   productInterest?: string | null;
   quotations?: { id: string; number: string; status: string }[];
+  salesInvoices?: { id: string; referenceNumber: string; status: string; kind: string }[];
 };
 
 export default function AdminInquiriesPage() {
@@ -45,6 +46,19 @@ export default function AdminInquiriesPage() {
   useEffect(() => {
     void load();
   }, []);
+
+  async function makeInvoice(inquiryId: string) {
+    try {
+      const invoice = await adminFetch<{ id: string; referenceNumber: string }>("/api/invoices/ledger/from-inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ inquiryId }),
+      });
+      router.push(`/admin/invoices/${invoice.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not make the invoice");
+    }
+  }
 
   async function makeQuotation(inquiryId: string) {
     try {
@@ -80,7 +94,7 @@ export default function AdminInquiriesPage() {
     <div>
       <h1 className="display-font text-2xl font-semibold">Inquiries</h1>
       <p className="text-xs text-[var(--muted)]">
-        Turn a customer inquiry into a quotation. The customer copy shows only your selling price.
+        Make the quotation or the invoice from this inquiry. Both stay linked to it.
       </p>
 
       <div className="mt-4 flex flex-wrap gap-2">
@@ -134,15 +148,20 @@ export default function AdminInquiriesPage() {
                 }
               />
               <div className="mt-2 flex flex-wrap gap-1.5">
-                <Button
-                  size="sm"
-                  onClick={() => void makeQuotation(item.id)}
-                >
+                <Button size="sm" onClick={() => void makeQuotation(item.id)}>
                   Make quotation
+                </Button>
+                <Button size="sm" variant="secondary" onClick={() => void makeInvoice(item.id)}>
+                  Make invoice
                 </Button>
                 {(item.quotations || []).map((quote) => (
                   <Link key={quote.id} href={`/admin/quotations/${quote.id}`} className="admin-chip">
                     {quote.number}
+                  </Link>
+                ))}
+                {(item.salesInvoices || []).map((invoice) => (
+                  <Link key={invoice.id} href={`/admin/invoices/${invoice.id}`} className="admin-chip admin-chip-dark">
+                    {invoice.referenceNumber}
                   </Link>
                 ))}
                 <Button

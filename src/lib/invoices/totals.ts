@@ -72,6 +72,14 @@ function percentPaisa(basePaisa: number, rate: number) {
   return Math.round((basePaisa * rateHundredths) / 10_000);
 }
 
+export function upliftUnitPrice(unitPrice: number, percent: number) {
+  assertMoney(unitPrice, "Unit price");
+  assertRate(percent, "Hidden charge");
+  if (percent === 0) return unitPrice;
+  const base = toPaisa(unitPrice);
+  return fromPaisa(base + percentPaisa(base, percent));
+}
+
 export function lineGrossPaisa(quantity: number, unitPrice: number) {
   if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 1_000_000) {
     throw new InvoiceError("Quantity must be greater than zero.", 400);

@@ -7,6 +7,7 @@ import { generateOrderNumber } from "@/lib/utils";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { notifyNewQuoteRequest } from "@/lib/notify";
 import { findWorkshopProduct } from "@/lib/workshop-tools";
+import { ensureLedgerSchema } from "@/lib/ledger-schema";
 
 const orderSchema = z.object({
   customerName: z.string().min(2),
@@ -31,8 +32,16 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  await ensureLedgerSchema();
   const orders = await prisma.order.findMany({
-    include: { items: true },
+    include: {
+      items: true,
+      salesInvoices: {
+        where: { status: { not: "VOID" } },
+        select: { id: true, referenceNumber: true, status: true },
+        orderBy: { createdAt: "desc" },
+      },
+    },
     orderBy: { createdAt: "desc" },
   });
   return NextResponse.json(orders);

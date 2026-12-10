@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { notifyNewInquiry } from "@/lib/notify";
 import { attachInquiryCustomer } from "@/lib/customers/service";
+import { ensureLedgerSchema } from "@/lib/ledger-schema";
 
 const inquirySchema = z.object({
   name: z.string().min(2, "Please enter your full name."),
@@ -29,11 +30,17 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
+    await ensureLedgerSchema();
     const inquiries = await prisma.inquiry.findMany({
       orderBy: { createdAt: "desc" },
       include: {
         quotations: {
           select: { id: true, number: true, status: true },
+          orderBy: { createdAt: "desc" },
+        },
+        salesInvoices: {
+          where: { status: { not: "VOID" } },
+          select: { id: true, referenceNumber: true, status: true, kind: true },
           orderBy: { createdAt: "desc" },
         },
       },

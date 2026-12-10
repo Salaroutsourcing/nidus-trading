@@ -47,6 +47,9 @@ const STATEMENTS = [
     "sellerStrn" text,
     "issuedSnapshot" text,
     "orderId" text,
+    "inquiryId" text,
+    "hiddenChargePercent" numeric(5,2) NOT NULL DEFAULT 0,
+    "systemGenerated" boolean NOT NULL DEFAULT false,
     "idempotencyKey" text,
     "issuedAt" timestamp(3),
     "voidedAt" timestamp(3),
@@ -199,6 +202,17 @@ const STATEMENTS = [
 
 let ready: Promise<void> | null = null;
 
+const INVOICE_EXTRA_STATEMENTS = [
+  `ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "inquiryId" text`,
+  `ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "hiddenChargePercent" numeric(5,2) NOT NULL DEFAULT 0`,
+  `ALTER TABLE "SalesInvoice" ADD COLUMN IF NOT EXISTS "systemGenerated" boolean NOT NULL DEFAULT false`,
+  `CREATE INDEX IF NOT EXISTS "SalesInvoice_inquiryId_idx" ON "SalesInvoice" ("inquiryId")`,
+  `DO $$ BEGIN
+    ALTER TABLE "SalesInvoice" ADD CONSTRAINT "SalesInvoice_inquiryId_fkey"
+      FOREIGN KEY ("inquiryId") REFERENCES "Inquiry"(id) ON UPDATE CASCADE ON DELETE SET NULL;
+  EXCEPTION WHEN duplicate_object THEN NULL; END $$`,
+];
+
 const CUSTOMER_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "ShopCustomer" (
     id text PRIMARY KEY,
@@ -240,6 +254,19 @@ async function install() {
   `;
   if (!customers[0]?.ready) {
     for (const statement of CUSTOMER_STATEMENTS) {
+      await prisma.$executeRawUnsafe(statement);
+    }
+  }
+  const extras = await prisma.$queryRaw<Array<{ ready: boolean }>>`
+    SELECT EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND table_name = 'SalesInvoice'
+        AND column_name = 'hiddenChargePercent'
+    ) AS ready
+  `;
+  if (!extras[0]?.ready) {
+    for (const statement of INVOICE_EXTRA_STATEMENTS) {
       await prisma.$executeRawUnsafe(statement);
     }
   }

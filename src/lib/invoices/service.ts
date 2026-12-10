@@ -14,7 +14,7 @@ import {
 import { ensureInvoiceGuards } from "@/lib/invoices/guards";
 import { formatPhone, identityKey, normalizePhone, normalizeTaxId } from "@/lib/invoices/identity";
 import { getInvoiceSettings } from "@/lib/invoices/settings";
-import { computeTotals, type InvoiceKind } from "@/lib/invoices/totals";
+import { computeTotals, upliftUnitPrice, type InvoiceKind } from "@/lib/invoices/totals";
 import type {
   InvoiceDocument,
   InvoiceDTO,
@@ -58,6 +58,8 @@ type DraftBody = {
   terms?: string | null;
   paymentDetails?: string | null;
   customer?: CustomerInput;
+  hiddenChargePercent?: number;
+  systemGenerated?: boolean;
 };
 
 const detailInclude = {
@@ -66,6 +68,7 @@ const detailInclude = {
   reference: true,
   events: { orderBy: { createdAt: "desc" as const }, take: 40 },
   order: { select: { orderNumber: true } },
+  inquiry: { select: { id: true, subject: true } },
 } satisfies Prisma.SalesInvoiceInclude;
 
 type InvoiceRecord = Prisma.SalesInvoiceGetPayload<{ include: typeof detailInclude }>;
@@ -190,7 +193,7 @@ function liveDocument(
       hsCode: item.hsCode,
       unit: item.unit,
       quantity: numQty(item.quantity),
-      unitPrice: num(item.unitPrice),
+      unitPrice: upliftUnitPrice(num(item.unitPrice), num(record.hiddenChargePercent)),
       lineTotal: num(item.lineTotal),
     })),
     subtotal: num(record.subtotal),
@@ -207,6 +210,7 @@ function liveDocument(
     terms,
     paymentDetails,
     orderNumber: record.order?.orderNumber ?? null,
+    systemGenerated: record.systemGenerated,
   };
 }
 
@@ -257,6 +261,10 @@ function toDTO(record: InvoiceRecord, identityLocked: boolean, fallbackTerms: st
     sellerStrn: record.sellerStrn,
     orderId: record.orderId,
     orderNumber: record.order?.orderNumber ?? null,
+    inquiryId: record.inquiryId,
+    inquirySubject: record.inquiry?.subject ?? null,
+    hiddenChargePercent: num(record.hiddenChargePercent),
+    systemGenerated: record.systemGenerated,
     issuedAt: record.issuedAt?.toISOString() ?? null,
     voidedAt: record.voidedAt?.toISOString() ?? null,
     voidReason: record.voidReason,
@@ -344,8 +352,12 @@ function totalsFor(
     body.applyFurtherTax,
     body.buyerRegistered
   );
+  const percent = body.hiddenChargePercent ?? 0;
   const totals = computeTotals({
-    items: body.items,
+    items: body.items.map((item) => ({
+      ...item,
+      unitPrice: upliftUnitPrice(item.unitPrice, percent),
+    })),
     discount: body.discount,
     shipping: body.shipping,
     kind: body.kind,
@@ -479,11 +491,13 @@ function headerData(body: DraftBody, totals: ReturnType<typeof computeTotals>, r
     notes: emptyToNull(body.notes),
     terms: emptyToNull(body.terms),
     paymentDetails: emptyToNull(body.paymentDetails),
+    hiddenChargePercent: money(body.hiddenChargePercent ?? 0),
+    systemGenerated: Boolean(body.systemGenerated),
   };
 }
 
 export async function createDraft(
-  input: DraftBody & { partyId?: string; orderId?: string },
+  input: DraftBody & { partyId?: string; orderId?: string; inquiryId?: string },
   actor: string,
   idempotencyKey?: string
 ) {
@@ -516,6 +530,7 @@ export async function createDraft(
           status: "DRAFT",
           ...headerData({ ...body, buyerRegistered: input.buyerRegistered }, totals, rates),
           orderId: input.orderId ?? null,
+          inquiryId: input.inquiryId ?? null,
           idempotencyKey: idempotencyKey ?? null,
           retainUntil: retentionDeadline(now),
           createdByEmail: actor,
@@ -646,6 +661,8 @@ export async function setTaxMode(
       notes: current.notes,
       terms: current.terms,
       paymentDetails: current.paymentDetails,
+      hiddenChargePercent: num(current.hiddenChargePercent),
+      systemGenerated: current.systemGenerated,
     },
     actor,
     "TAX_MODE"
@@ -997,6 +1014,55 @@ export async function createFromOrder(orderId: string, actor: string) {
       buyerRegistered: false,
       notes: order.invoiceRemarks || order.notes || "",
       orderId: order.id,
+    },
+    actor
+  );
+}
+
+export async function createFromInquiry(inquiryId: string, actor: string) {
+  await ensureInvoiceGuards();
+  const existing = await prisma.salesInvoice.findFirst({
+    where: { inquiryId, status: { not: "VOID" } },
+    include: detailInclude,
+  });
+  if (existing) return present(existing);
+  const inquiry = await prisma.inquiry.findUnique({ where: { id: inquiryId } });
+  if (!inquiry) throw new InvoiceError("Inquiry not found.", 404);
+  const phone = (inquiry.phone || "").trim();
+  if (phone.replace(/\D/g, "").length < 7) {
+    throw new InvoiceError("Add a phone number on this inquiry before making the invoice.", 400);
+  }
+  const quantity = Number(String(inquiry.quantity || "").replace(/[^\d.]/g, ""));
+  return createDraft(
+    {
+      customer: {
+        name: inquiry.name,
+        company: inquiry.company || "",
+        email: inquiry.email,
+        phone,
+        address: "To be confirmed",
+        city: "",
+        ntn: "",
+        strn: "",
+        registered: false,
+      },
+      items: [
+        {
+          description: (inquiry.productInterest || inquiry.subject).slice(0, 200),
+          sku: "",
+          hsCode: "",
+          unit: "Nos",
+          quantity: Number.isFinite(quantity) && quantity > 0 ? quantity : 1,
+          unitPrice: 0,
+        },
+      ],
+      discount: 0,
+      shipping: 0,
+      kind: "COMMERCIAL",
+      applyFurtherTax: false,
+      buyerRegistered: false,
+      notes: inquiry.message.slice(0, 2000),
+      inquiryId: inquiry.id,
     },
     actor
   );

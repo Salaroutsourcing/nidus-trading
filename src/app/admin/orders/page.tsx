@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -19,9 +20,11 @@ type Order = {
   total: number;
   adminNotes?: string | null;
   items: Array<{ name: string; quantity: number }>;
+  salesInvoices?: Array<{ id: string; referenceNumber: string; status: string }>;
 };
 
 export default function AdminOrdersPage() {
+  const router = useRouter();
   const [orders, setOrders] = useState<Order[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [statuses, setStatuses] = useState<Record<string, string>>({});
@@ -53,6 +56,19 @@ export default function AdminOrdersPage() {
     void load();
   }, []);
 
+  async function makeInvoice(orderId: string) {
+    try {
+      const invoice = await adminFetch<{ id: string }>("/api/invoices/ledger/from-order", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ orderId }),
+      });
+      router.push(`/admin/invoices/${invoice.id}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not make the invoice");
+    }
+  }
+
   async function save(id: string) {
     try {
       await adminFetch(`/api/orders/${id}`, {
@@ -77,9 +93,9 @@ export default function AdminOrdersPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="display-font text-3xl font-semibold">Orders</h1>
-          <p className="text-sm text-[var(--muted)]">
-            Manage status and notes. Set invoice amounts under Invoices.
+          <h1 className="display-font text-xl font-semibold">Orders</h1>
+          <p className="text-xs text-[var(--muted)]">
+            Open the invoice for an order from here. The reference stays with that customer.
           </p>
         </div>
         <Link
@@ -118,7 +134,7 @@ export default function AdminOrdersPage() {
           {filtered.map((order) => (
             <div
               key={order.id}
-              className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5"
+              className="admin-glass p-3"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -137,7 +153,17 @@ export default function AdminOrdersPage() {
                   </p>
                 </div>
               </div>
-              <div className="mt-4 grid gap-3 md:grid-cols-[1fr_auto_auto]">
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                <Button size="sm" onClick={() => void makeInvoice(order.id)}>
+                  Make invoice
+                </Button>
+                {(order.salesInvoices || []).map((invoice) => (
+                  <Link key={invoice.id} href={`/admin/invoices/${invoice.id}`} className="admin-chip admin-chip-dark">
+                    {invoice.referenceNumber}
+                  </Link>
+                ))}
+              </div>
+              <div className="mt-3 grid gap-2 md:grid-cols-[1fr_auto_auto]">
                 <Textarea
                   value={notes[order.id] || ""}
                   onChange={(e) =>

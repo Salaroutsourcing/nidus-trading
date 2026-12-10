@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { adminFetch } from "@/lib/admin-fetch";
-import { formatInvoiceDate, formatInvoiceDateTime } from "@/lib/invoices/format";
-import { computeTotals, lineGrossPaisa, fromPaisa, type InvoiceKind } from "@/lib/invoices/totals";
+import { formatInvoiceDate, formatInvoiceDateTime, formatInvoiceMoney } from "@/lib/invoices/format";
+import { computeTotals, lineGrossPaisa, fromPaisa, upliftUnitPrice, type InvoiceKind } from "@/lib/invoices/totals";
 import type { InvoiceDTO, InvoicePartyDTO, InvoiceSettingsDTO } from "@/lib/invoices/types";
 
 type Line = {
@@ -45,6 +45,8 @@ type FormState = {
   notes: string;
   terms: string;
   paymentDetails: string;
+  hiddenChargePercent: string;
+  systemGenerated: boolean;
   items: Line[];
 };
 
@@ -84,6 +86,8 @@ function emptyForm(rate: string): FormState {
     notes: "",
     terms: "",
     paymentDetails: "",
+    hiddenChargePercent: "0",
+    systemGenerated: false,
     items: [blankLine()],
   };
 }
@@ -110,6 +114,8 @@ function formFromInvoice(invoice: InvoiceDTO, rate: string): FormState {
     notes: invoice.notes || "",
     terms: invoice.terms || "",
     paymentDetails: invoice.paymentDetails || "",
+    hiddenChargePercent: String(invoice.hiddenChargePercent || 0),
+    systemGenerated: invoice.systemGenerated,
     items: invoice.items.map((item) => ({
       key: item.id,
       description: item.description,
@@ -323,6 +329,18 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
           <p className="text-[11px] text-[var(--muted)]">
             One click switches this draft between a sales tax invoice and an invoice without sales tax. The reference stays with this customer.
           </p>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {invoice?.orderId && (
+              <Link href="/admin/orders" className="admin-chip">
+                Order {invoice.orderNumber || "linked"}
+              </Link>
+            )}
+            {invoice?.inquiryId && (
+              <Link href="/admin/inquiries" className="admin-chip">
+                Inquiry {invoice.inquirySubject || "linked"}
+              </Link>
+            )}
+          </div>
         </div>
         {invoice && (
           <div className="flex flex-wrap gap-2">
@@ -415,6 +433,36 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
                 )}
               </div>
             )}
+          </section>
+
+          <section className="admin-glass grid gap-2 p-2.5 sm:grid-cols-[180px_1fr]">
+            <label className="text-xs">
+              <span className="mb-1 block font-semibold">Hidden charge %</span>
+              <Input
+                inputMode="decimal"
+                value={form.hiddenChargePercent}
+                disabled={readOnly}
+                onChange={(event) => patch({ hiddenChargePercent: event.target.value })}
+              />
+              <span className="mt-1 block text-[10px] text-[var(--muted)]">
+                Added on each product. The customer PDF shows the new price only.
+              </span>
+            </label>
+            <label className="flex items-start gap-2 text-xs">
+              <input
+                type="checkbox"
+                className="mt-0.5 h-4 w-4"
+                checked={form.systemGenerated}
+                disabled={readOnly}
+                onChange={(event) => patch({ systemGenerated: event.target.checked })}
+              />
+              <span>
+                <span className="font-semibold">System generated and paid</span>
+                <span className="mt-1 block text-[10px] text-[var(--muted)]">
+                  Prints: this invoice is system generated and paid. Stamp and signature are not required.
+                </span>
+              </span>
+            </label>
           </section>
 
           <section className="admin-glass p-2.5">
@@ -603,6 +651,11 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
                         disabled={readOnly}
                         onChange={(event) => patchLine(line.key, { unitPrice: event.target.value })}
                       />
+                      {num(form.hiddenChargePercent) > 0 && num(form.hiddenChargePercent) <= 100 && Number.isFinite(num(line.unitPrice)) && (
+                        <span className="mt-1 block text-[10px] text-[var(--muted)]">
+                          Customer sees {formatInvoiceMoney(upliftUnitPrice(num(line.unitPrice), num(form.hiddenChargePercent)))}
+                        </span>
+                      )}
                     </label>
                     <label className="text-sm">
                       <span className="mb-1 block text-xs text-[var(--muted)]">SKU</span>
@@ -813,11 +866,14 @@ function buildBody(form: FormState, existing: boolean) {
     notes: form.notes.trim(),
     terms: form.terms.trim(),
     paymentDetails: form.paymentDetails.trim(),
+    hiddenChargePercent: num(form.hiddenChargePercent || "0"),
+    systemGenerated: form.systemGenerated,
   };
 }
 
 function buildPreview(form: FormState, settings: InvoiceSettingsDTO | null) {
   const rate = num(form.salesTaxRate);
+  const hidden = num(form.hiddenChargePercent || "0");
   let error: string | null = null;
   let subtotal = 0;
   let discount = 0;
@@ -830,10 +886,12 @@ function buildPreview(form: FormState, settings: InvoiceSettingsDTO | null) {
   let furtherTaxRate = 0;
   const items = form.items.map((line) => {
     const quantity = num(line.quantity);
-    const unitPrice = num(line.unitPrice);
+    const basePrice = num(line.unitPrice);
+    let unitPrice = Number.isFinite(basePrice) ? basePrice : 0;
     let lineTotal = 0;
-    if (!error && line.description.trim() && Number.isFinite(quantity) && Number.isFinite(unitPrice)) {
+    if (!error && line.description.trim() && Number.isFinite(quantity) && Number.isFinite(basePrice) && Number.isFinite(hidden)) {
       try {
+        unitPrice = upliftUnitPrice(basePrice, hidden);
         lineTotal = fromPaisa(lineGrossPaisa(quantity, unitPrice));
       } catch (cause) {
         error = cause instanceof Error ? cause.message : "Check the line amounts.";
@@ -844,7 +902,7 @@ function buildPreview(form: FormState, settings: InvoiceSettingsDTO | null) {
       hsCode: line.hsCode,
       unit: line.unit,
       quantity: Number.isFinite(quantity) ? quantity : 0,
-      unitPrice: Number.isFinite(unitPrice) ? unitPrice : 0,
+      unitPrice,
       lineTotal,
     };
   });
@@ -903,5 +961,6 @@ function buildPreview(form: FormState, settings: InvoiceSettingsDTO | null) {
     notes: form.notes,
     error,
     retainUntil: null as string | null,
+    systemGenerated: form.systemGenerated,
   };
 }

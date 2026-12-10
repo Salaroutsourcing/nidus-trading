@@ -78,6 +78,7 @@ export type InvoiceDocument = {
   terms: string | null;
   paymentDetails: string | null;
   orderNumber: string | null;
+  systemGenerated: boolean;
 };
 
 export type InvoiceEventDTO = {
@@ -113,6 +114,10 @@ export type InvoiceDTO = {
   sellerStrn: string | null;
   orderId: string | null;
   orderNumber: string | null;
+  inquiryId: string | null;
+  inquirySubject: string | null;
+  hiddenChargePercent: number;
+  systemGenerated: boolean;
   issuedAt: string | null;
   voidedAt: string | null;
   voidReason: string | null;

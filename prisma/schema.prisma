@@ -192,6 +192,7 @@ model Inquiry {
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
   quotations      Quotation[]
+  salesInvoices   SalesInvoice[]
 
   @@index([status])
   @@index([email])
@@ -308,6 +309,10 @@ model SalesInvoice {
   issuedSnapshot   String?
   orderId          String?
   order            Order?             @relation(fields: [orderId], references: [id])
+  inquiryId        String?
+  inquiry          Inquiry?           @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
+  hiddenChargePercent Decimal         @default(0) @db.Decimal(5, 2)
+  systemGenerated  Boolean            @default(false)
   idempotencyKey   String?            @unique
   issuedAt         DateTime?
   voidedAt         DateTime?
@@ -324,6 +329,7 @@ model SalesInvoice {
   @@index([status])
   @@index([issuedAt])
   @@index([orderId])
+  @@index([inquiryId])
   @@index([createdAt])
   @@index([retainUntil])
 }

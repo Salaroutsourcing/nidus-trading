@@ -41,6 +41,7 @@ export type InvoicePreviewProps = {
   notes: string;
   error: string | null;
   retainUntil: string | null;
+  systemGenerated?: boolean;
 };
 
 export function InvoicePreview(props: InvoicePreviewProps) {
@@ -171,6 +172,11 @@ export function InvoicePreview(props: InvoicePreviewProps) {
           </dl>
         )}
 
+        {props.systemGenerated && (
+          <p className="rounded-md border border-[#e67e22] bg-[#fbf6ef] px-2 py-1.5 text-[11px] font-semibold leading-4 text-[#131921]">
+            This invoice is system generated and paid. Stamp and signature are not required.
+          </p>
+        )}
         {props.poNumber && <p className="text-xs text-[#5c6b7a]">PO {props.poNumber}</p>}
         {props.notes && <p className="text-xs text-[#5c6b7a]">{props.notes}</p>}
         <p className="text-[11px] leading-4 text-[#5c6b7a]">
