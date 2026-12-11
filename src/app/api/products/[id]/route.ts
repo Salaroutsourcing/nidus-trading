@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { prisma } from "@/lib/prisma";
+import { prisma, resolvePrisma } from "@/lib/prisma";
 import { slugify } from "@/lib/utils";
 
 type Params = { params: Promise<{ id: string }> };
 
 export async function GET(_req: NextRequest, { params }: Params) {
+  await resolvePrisma();
   const { id } = await params;
   const product = await prisma.product.findFirst({
     where: { OR: [{ id }, { slug: id }] },
@@ -22,6 +23,7 @@ export async function PUT(req: NextRequest, { params }: Params) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  await resolvePrisma();
   const { id } = await params;
   const body = await req.json();
 
@@ -65,6 +67,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  await resolvePrisma();
   const { id } = await params;
   await prisma.product.delete({ where: { id } });
   return NextResponse.json({ ok: true });

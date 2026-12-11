@@ -58,7 +58,9 @@ function contentTypeFor(ext: string) {
   }
 }
 
-async function uploadToR2(bytes: Uint8Array, ext: string) {
+const ALLOWED_FOLDERS = new Set(["products", "blog", "categories"]);
+
+async function uploadToR2(bytes: Uint8Array, ext: string, folder: string) {
   try {
     const { env } = (await import("cloudflare:workers")) as {
       env: {
@@ -68,7 +70,8 @@ async function uploadToR2(bytes: Uint8Array, ext: string) {
     };
     if (!env?.IMAGES) return null;
 
-    const key = `products/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+    const prefix = ALLOWED_FOLDERS.has(folder) ? folder : "products";
+    const key = `${prefix}/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
     await env.IMAGES.put(key, bytes, {
       httpMetadata: {
         contentType: contentTypeFor(ext),
@@ -92,6 +95,9 @@ export async function POST(req: NextRequest) {
 
   const form = await req.formData();
   const file = form.get("file");
+  const folderRaw = form.get("folder");
+  const folder =
+    typeof folderRaw === "string" && folderRaw.trim() ? folderRaw.trim() : "products";
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "Choose a photo to upload." }, { status: 400 });
   }
@@ -108,7 +114,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const hosted = await uploadToR2(bytes, ext);
+  const hosted = await uploadToR2(bytes, ext, folder);
   if (hosted) {
     return NextResponse.json(hosted);
   }

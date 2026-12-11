@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { SingleImageDrop } from "@/components/admin/single-image-drop";
 import { adminFetch } from "@/lib/admin-fetch";
 import { parseJsonArray } from "@/lib/utils";
 
@@ -119,10 +120,11 @@ export default function AdminBlogPage() {
           onChange={(e) => setForm({ ...form, content: e.target.value })}
           required
         />
-        <Input
-          placeholder="Cover image URL"
+        <SingleImageDrop
+          label="Cover image"
+          folder="blog"
           value={form.coverImage}
-          onChange={(e) => setForm({ ...form, coverImage: e.target.value })}
+          onChange={(coverImage) => setForm({ ...form, coverImage })}
         />
         <Input
           placeholder="Tags (comma separated keywords)"
