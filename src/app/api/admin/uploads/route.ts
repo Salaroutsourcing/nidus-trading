@@ -1,10 +1,7 @@
-import { createHash } from "crypto";
-import { mkdir, writeFile } from "fs/promises";
-import path from "path";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
 
-export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
@@ -46,36 +43,45 @@ function sniffImage(bytes: Uint8Array): "jpg" | "png" | "webp" | "gif" | null {
   return null;
 }
 
-async function uploadToCloudinary(bytes: Buffer, ext: string) {
-  const cloud = process.env.CLOUDINARY_CLOUD_NAME;
-  const apiKey = process.env.CLOUDINARY_API_KEY;
-  const secret = process.env.CLOUDINARY_API_SECRET;
-  if (!cloud || !apiKey || !secret) return null;
-
-  const timestamp = Math.floor(Date.now() / 1000);
-  const folder = "nidus/products";
-  const signature = createHash("sha1")
-    .update(`folder=${folder}&timestamp=${timestamp}${secret}`)
-    .digest("hex");
-
-  const payload = new ArrayBuffer(bytes.byteLength);
-  new Uint8Array(payload).set(bytes);
-  const body = new FormData();
-  body.append("file", new Blob([payload]), `product.${ext}`);
-  body.append("api_key", apiKey);
-  body.append("timestamp", String(timestamp));
-  body.append("folder", folder);
-  body.append("signature", signature);
-
-  const res = await fetch(`https://api.cloudinary.com/v1_1/${cloud}/image/upload`, {
-    method: "POST",
-    body,
-  });
-  const data = (await res.json()) as { secure_url?: string; error?: { message?: string } };
-  if (!res.ok || !data.secure_url) {
-    throw new Error(data.error?.message || "Image host rejected the photo");
+function contentTypeFor(ext: string) {
+  switch (ext) {
+    case "jpg":
+      return "image/jpeg";
+    case "png":
+      return "image/png";
+    case "webp":
+      return "image/webp";
+    case "gif":
+      return "image/gif";
+    default:
+      return "application/octet-stream";
   }
-  return data.secure_url;
+}
+
+async function uploadToR2(bytes: Uint8Array, ext: string) {
+  try {
+    const { env } = (await import("cloudflare:workers")) as {
+      env: {
+        IMAGES?: R2Bucket;
+        R2_PUBLIC_BASE_URL?: string;
+      };
+    };
+    if (!env?.IMAGES) return null;
+
+    const key = `products/${Date.now()}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+    await env.IMAGES.put(key, bytes, {
+      httpMetadata: {
+        contentType: contentTypeFor(ext),
+        cacheControl: "public, max-age=31536000, immutable",
+      },
+    });
+
+    const base = (env.R2_PUBLIC_BASE_URL || "").replace(/\/$/, "");
+    const url = base ? `${base}/${key}` : `/api/media/${key}`;
+    return { url, key };
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -93,7 +99,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Each photo must be 5 MB or smaller." }, { status: 400 });
   }
 
-  const bytes = Buffer.from(await file.arrayBuffer());
+  const bytes = new Uint8Array(await file.arrayBuffer());
   const ext = sniffImage(bytes);
   if (!ext) {
     return NextResponse.json(
@@ -102,17 +108,16 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  try {
-    const hosted = await uploadToCloudinary(bytes, ext);
-    if (hosted) return NextResponse.json({ url: hosted });
-  } catch (err) {
-    const message = err instanceof Error ? err.message : "Image host failed";
-    return NextResponse.json({ error: message }, { status: 502 });
+  const hosted = await uploadToR2(bytes, ext);
+  if (hosted) {
+    return NextResponse.json(hosted);
   }
 
-  const filename = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-  const dir = path.join(process.cwd(), "public", "uploads", "products");
-  await mkdir(dir, { recursive: true });
-  await writeFile(path.join(dir, filename), bytes);
-  return NextResponse.json({ url: `/uploads/products/${filename}` });
+  return NextResponse.json(
+    {
+      error:
+        "R2 image storage is not available yet. Enable R2 in the Cloudflare dashboard and bind the nidus-product-images bucket.",
+    },
+    { status: 503 }
+  );
 }
