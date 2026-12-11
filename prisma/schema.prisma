@@ -3,11 +3,13 @@
 // Local generate/seed: DATABASE_URL="file:./dev.db"
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
   provider = "sqlite"
+  // Vercel preview still injects a Postgres URL; scripts force file:./dev.db for generate/build.
   url      = env("DATABASE_URL")
 }
 
