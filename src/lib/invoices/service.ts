@@ -1,6 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { COMPANY } from "@/lib/constants";
-import { prisma } from "@/lib/prisma";
+import { prisma, usesSqliteBackend } from "@/lib/prisma";
 import { InvoiceError } from "@/lib/invoices/errors";
 import {
   businessYear,
@@ -872,11 +872,17 @@ async function summarize(year?: number): Promise<InvoiceSummary> {
 }
 
 async function listYears() {
-  const rows = await prisma.$queryRaw<Array<{ year: number | null }>>`
-    SELECT DISTINCT EXTRACT(YEAR FROM ("createdAt" + interval '5 hours'))::int AS year
-    FROM "SalesInvoice"
-    ORDER BY year DESC
-  `;
+  const rows = usesSqliteBackend()
+    ? await prisma.$queryRaw<Array<{ year: number | null }>>`
+        SELECT DISTINCT CAST(strftime('%Y', datetime("createdAt", '+5 hours')) AS INTEGER) AS year
+        FROM "SalesInvoice"
+        ORDER BY year DESC
+      `
+    : await prisma.$queryRaw<Array<{ year: number | null }>>`
+        SELECT DISTINCT EXTRACT(YEAR FROM ("createdAt" + interval '5 hours'))::int AS year
+        FROM "SalesInvoice"
+        ORDER BY year DESC
+      `;
   const years = rows.map((row) => Number(row.year)).filter((year) => Number.isInteger(year));
   const current = businessYear();
   if (!years.includes(current)) years.unshift(current);

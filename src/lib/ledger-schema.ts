@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { prisma, usesSqliteBackend } from "@/lib/prisma";
 
 const STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS "InvoiceSequence" (
@@ -236,6 +236,10 @@ const CUSTOMER_STATEMENTS = [
 ];
 
 async function install() {
+  // D1 / local SQLite: schema comes from wrangler D1 migrations (migrations/*.sql)
+  // or `prisma db push`. Skip Postgres-only bootstrap DDL.
+  if (usesSqliteBackend()) return;
+
   const existing = await prisma.$queryRaw<Array<{ ready: string | null }>>`
     SELECT to_regclass('public."Quotation"')::text AS ready
   `;

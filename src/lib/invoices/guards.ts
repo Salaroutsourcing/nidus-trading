@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { prisma, usesSqliteBackend } from "@/lib/prisma";
 import { InvoiceError } from "@/lib/invoices/errors";
 import { ensureLedgerSchema } from "@/lib/ledger-schema";
 
@@ -117,6 +117,10 @@ let ready: Promise<void> | null = null;
 
 async function install() {
   await ensureLedgerSchema();
+  // D1 / SQLite has no plpgsql. Application-layer guards in service.ts enforce
+  // the same retention / immutability rules when issuing and voiding.
+  if (usesSqliteBackend()) return;
+
   const statements = [
     REFERENCE_FUNCTION,
     INVOICE_FUNCTION,

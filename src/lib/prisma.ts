@@ -64,3 +64,13 @@ export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
     return typeof value === "function" ? (value as (...a: unknown[]) => unknown).bind(client) : value;
   },
 });
+
+/**
+ * True when the active Prisma client is D1 or a local `file:` SQLite URL.
+ * Postgres-only DDL (plpgsql triggers, to_regclass, DO $$ blocks) must not run.
+ */
+export function usesSqliteBackend(): boolean {
+  if (globalForPrisma.prismaD1) return true;
+  const url = process.env.DATABASE_URL || "";
+  return url.startsWith("file:") || url.includes("mode=memory");
+}
