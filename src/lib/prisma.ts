@@ -30,9 +30,11 @@ function localPrisma(): PrismaClient {
 
 /**
  * Resolve Prisma: D1 binding when present (Workers), else local DATABASE_URL client.
- * Prefer this in new async call sites; `prisma` Proxy also resolves the same way.
+ * Call this once at the top of Server Components / route handlers on Workers so the
+ * shared `prisma` Proxy uses D1 for the rest of the request.
  */
 export async function resolvePrisma(): Promise<PrismaClient> {
+  if (globalForPrisma.prismaD1) return globalForPrisma.prismaD1;
   try {
     const { env } = (await import("cloudflare:workers")) as {
       env: { DB?: D1Database };
@@ -45,21 +47,14 @@ export async function resolvePrisma(): Promise<PrismaClient> {
 }
 
 function resolveClientSync(): PrismaClient {
-  // Best-effort sync path for existing `prisma.*` call sites under vinext.
-  try {
-    // Vite / Workers virtual module — unavailable under plain `next dev`.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const mod = require("cloudflare:workers") as { env?: { DB?: D1Database } };
-    if (mod?.env?.DB) return getPrisma(mod.env.DB);
-  } catch {
-    // local Next / Node
-  }
+  // Prefer a D1 client already primed by `resolvePrisma()`.
+  if (globalForPrisma.prismaD1) return globalForPrisma.prismaD1;
   return localPrisma();
 }
 
 /**
- * Drop-in Prisma client. On Cloudflare Workers this prefers the D1 binding;
- * locally it uses DATABASE_URL (sqlite file).
+ * Drop-in Prisma client. On Cloudflare Workers, call `await resolvePrisma()` first
+ * (e.g. in the shop layout) so this Proxy hits D1 instead of a local sqlite URL.
  */
 export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, prop, receiver) {

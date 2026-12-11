@@ -48,26 +48,34 @@ function mapProduct(
 }
 
 export default async function HomePage() {
-  const [categories, bestSellers, featured, posts] = await Promise.all([
-    prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
-    prisma.product.findMany({
-      where: { active: true, bestSeller: true },
-      include: { category: true },
-      take: 10,
-      orderBy: { updatedAt: "desc" },
-    }),
-    prisma.product.findMany({
-      where: { active: true, featured: true },
-      include: { category: true },
-      take: 10,
-      orderBy: { updatedAt: "desc" },
-    }),
-    prisma.blogPost.findMany({
-      where: { published: true },
-      orderBy: { publishedAt: "desc" },
-      take: 3,
-    }),
-  ]);
+  let categories: Awaited<ReturnType<typeof prisma.category.findMany>> = [];
+  let bestSellers: Awaited<ReturnType<typeof prisma.product.findMany>> = [];
+  let featured: Awaited<ReturnType<typeof prisma.product.findMany>> = [];
+  let posts: Awaited<ReturnType<typeof prisma.blogPost.findMany>> = [];
+  try {
+    [categories, bestSellers, featured, posts] = await Promise.all([
+      prisma.category.findMany({ orderBy: { sortOrder: "asc" } }),
+      prisma.product.findMany({
+        where: { active: true, bestSeller: true },
+        include: { category: true },
+        take: 10,
+        orderBy: { updatedAt: "desc" },
+      }),
+      prisma.product.findMany({
+        where: { active: true, featured: true },
+        include: { category: true },
+        take: 10,
+        orderBy: { updatedAt: "desc" },
+      }),
+      prisma.blogPost.findMany({
+        where: { published: true },
+        orderBy: { publishedAt: "desc" },
+        take: 3,
+      }),
+    ]);
+  } catch {
+    // Still render marketing home when D1 is cold / unavailable.
+  }
 
   const categoryList = withListedCategories(categories);
 

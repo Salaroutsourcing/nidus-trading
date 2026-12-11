@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
-import { prisma } from "@/lib/prisma";
+import { prisma, resolvePrisma } from "@/lib/prisma";
 import { slugify } from "@/lib/utils";
 
 export async function GET(req: NextRequest) {
+  await resolvePrisma();
   const admin = await requireAdmin();
   const { searchParams } = new URL(req.url);
   const q = searchParams.get("q") || undefined;
