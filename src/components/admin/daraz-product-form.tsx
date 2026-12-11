@@ -238,9 +238,17 @@ type Props = {
   editing: AdminProduct | null;
   onSaved: () => void;
   onCancel: () => void;
+  /** When true, page-level AdminPageHeader owns the title. */
+  hidePageTitle?: boolean;
 };
 
-export function DarazProductForm({ categories, editing, onSaved, onCancel }: Props) {
+export function DarazProductForm({
+  categories,
+  editing,
+  onSaved,
+  onCancel,
+  hidePageTitle = false,
+}: Props) {
   const [form, setForm] = useState<FormState>(() =>
     editing ? fromProduct(editing, categories) : emptyForm(categories[0]?.id || "")
   );
@@ -381,15 +389,25 @@ export function DarazProductForm({ categories, editing, onSaved, onCancel }: Pro
 
   return (
     <form onSubmit={onSubmit} className="invoice-desk">
-      <div>
-        <h1 className="display-font text-lg font-semibold leading-tight">
-          {editing ? "Edit product" : "Add product"}
-        </h1>
-        <p className="text-[11px] text-[var(--muted)]">
-          Same order as a marketplace listing: name and category, photos, highlights,
-          then price and stock. Prices stay inside the admin.
-        </p>
-      </div>
+      {!hidePageTitle ? (
+        <div>
+          <h1 className="display-font text-xl font-semibold leading-tight">
+            {editing ? "Edit product" : "Add product"}
+          </h1>
+          <p className="text-sm text-[var(--muted)]">
+            Same order as a marketplace listing: name and category, photos, highlights,
+            then price and stock. Prices stay inside the admin.
+          </p>
+        </div>
+      ) : (
+        <div className="admin-glass px-3.5 py-2.5 text-sm text-[var(--muted)]">
+          <span className="font-semibold text-[var(--foreground)]">
+            {editing ? "Editing product" : "New listing"}
+          </span>
+          {" — "}
+          name and category, photos, highlights, then price and stock.
+        </div>
+      )}
 
       <Section
         step={1}

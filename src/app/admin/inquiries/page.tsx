@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminPageHeader } from "@/components/admin/page-header";
 import { adminFetch } from "@/lib/admin-fetch";
 import { INQUIRY_STATUSES } from "@/lib/constants";
 
@@ -92,18 +93,22 @@ export default function AdminInquiriesPage() {
 
   return (
     <div className="invoice-desk">
-      <div>
-        <h1 className="display-font text-lg font-semibold leading-tight">Inquiries</h1>
-        <p className="text-[11px] text-[var(--muted)]">
-          Make the quotation or the invoice from this inquiry. Both stay linked to it.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Inquiries"
+        description="Turn a lead into a quotation or kept invoice. Linked records stay attached here."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/admin/quotations">Quotations</Link>
+          </Button>
+        }
+      />
 
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
         {["ALL", ...INQUIRY_STATUSES].map((s) => (
           <button
             key={s}
             type="button"
+            aria-pressed={filter === s}
             onClick={() => setFilter(s)}
             className={`admin-chip ${filter === s ? "admin-chip-dark" : ""}`}
           >

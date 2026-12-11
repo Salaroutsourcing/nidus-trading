@@ -8,6 +8,7 @@ import {
   type AdminProduct,
   type CategoryOption,
 } from "@/components/admin/daraz-product-form";
+import { AdminPageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -84,10 +85,29 @@ export default function AdminProductsPage() {
 
   return (
     <div className="invoice-desk">
+      <AdminPageHeader
+        title="Products"
+        description="Build catalog listings, manage stock and pricing, then bulk-import when you need speed."
+        actions={
+          editing ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditing(null);
+                setFormKey((value) => value + 1);
+              }}
+            >
+              New product
+            </Button>
+          ) : undefined
+        }
+      />
+
       <DarazProductForm
         key={`${formKey}-${editing?.id || "new"}`}
         categories={categories}
         editing={editing}
+        hidePageTitle
         onSaved={() => {
           setEditing(null);
           setFormKey((value) => value + 1);
@@ -102,13 +122,16 @@ export default function AdminProductsPage() {
       <ProductBulkDrop onDone={() => void load()} />
 
       <div>
-        <Input
-          placeholder="Filter by name or SKU..."
-          value={q}
-          onChange={(event) => setQ(event.target.value)}
-          className="max-w-sm"
-        />
-        <div className="admin-glass mt-1.5 overflow-x-auto">
+        <div className="mb-2 flex flex-wrap items-end justify-between gap-2">
+          <h2 className="text-sm font-semibold">Catalog list</h2>
+          <Input
+            placeholder="Filter by name or SKU..."
+            value={q}
+            onChange={(event) => setQ(event.target.value)}
+            className="max-w-sm"
+          />
+        </div>
+        <div className="admin-glass overflow-x-auto">
           {booting ? (
             <p className="p-6 text-sm text-[var(--muted)]">Loading products…</p>
           ) : filtered.length === 0 ? (

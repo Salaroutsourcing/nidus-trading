@@ -5,6 +5,8 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { formatPKR } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
+import { AdminPageHeader } from "@/components/admin/page-header";
+import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
@@ -95,48 +97,51 @@ export default async function AdminDashboard() {
 
   return (
     <div className="invoice-desk">
-      <div>
-        <h1 className="display-font text-lg font-semibold leading-tight">Dashboard</h1>
-        <p className="text-[11px] text-[var(--muted)]">
-          Welcome back, {session.user.name || "Admin"}
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Dashboard"
+        description={`Welcome back, ${session.user.name || "Admin"}. Ops snapshot for Nidus Trading.`}
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/admin/inquiries">Review inquiries</Link>
+          </Button>
+        }
+      />
 
-      <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {stats.map((stat) => (
           <Link
             key={stat.label}
             href={stat.href}
-            className="admin-glass px-2.5 py-2 transition hover:border-[var(--accent)]"
+            className="admin-glass px-3.5 py-3 transition hover:border-[var(--accent)]"
           >
-            <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
+            <p className="text-[11px] uppercase tracking-wider text-[var(--muted)]">
               {stat.label}
             </p>
-            <p className="mt-1 text-base font-bold leading-none">{stat.value}</p>
+            <p className="mt-2 text-lg font-bold leading-none">{stat.value}</p>
           </Link>
         ))}
       </div>
 
       <div>
-        <div className="mb-1.5 flex items-center justify-between">
+        <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-semibold">Recent orders</h2>
-          <Link href="/admin/orders" className="text-xs font-semibold text-[var(--accent)]">
+          <Link href="/admin/orders" className="text-sm font-semibold text-[var(--accent)]">
             View all
           </Link>
         </div>
         <div className="admin-glass overflow-hidden">
           {recentOrders.length === 0 ? (
-            <p className="p-4 text-center text-xs text-[var(--muted)]">
+            <p className="p-6 text-center text-sm text-[var(--muted)]">
               No orders yet. Quote submissions will appear here.
             </p>
           ) : (
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                 <tr>
-                  <th className="px-4 py-3 font-medium">Order</th>
-                  <th className="px-4 py-3 font-medium">Customer</th>
-                  <th className="px-4 py-3 font-medium">Total</th>
-                  <th className="px-4 py-3 font-medium">Status</th>
+                  <th>Order</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -145,16 +150,16 @@ export default async function AdminDashboard() {
                     key={order.id}
                     className="border-b border-[var(--border)] last:border-0"
                   >
-                    <td className="px-4 py-3 font-medium">{order.orderNumber}</td>
-                    <td className="px-4 py-3">{order.customerName}</td>
-                    <td className="px-4 py-3">
+                    <td className="font-medium">{order.orderNumber}</td>
+                    <td>{order.customerName}</td>
+                    <td>
                       {order.total === 0 ? (
                         <span className="text-[var(--muted)]">RFQ</span>
                       ) : (
                         formatPKR(order.total)
                       )}
                     </td>
-                    <td className="px-4 py-3">
+                    <td>
                       <Badge>{order.status}</Badge>
                     </td>
                   </tr>
