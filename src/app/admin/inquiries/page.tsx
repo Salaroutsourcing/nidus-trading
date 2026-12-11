@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -8,7 +8,13 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import {
+  AdminListToolbar,
+  AdminPagination,
+  paginate,
+} from "@/components/admin/list-toolbar";
 import { adminFetch } from "@/lib/admin-fetch";
+import { ADMIN_PAGE_SIZE, matchesQuery } from "@/lib/admin-list";
 import { INQUIRY_STATUSES } from "@/lib/constants";
 
 type Inquiry = {
@@ -30,6 +36,9 @@ export default function AdminInquiriesPage() {
   const [items, setItems] = useState<Inquiry[]>([]);
   const [replies, setReplies] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState("ALL");
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   async function load() {
@@ -48,13 +57,20 @@ export default function AdminInquiriesPage() {
     void load();
   }, []);
 
+  useEffect(() => {
+    setPage(0);
+  }, [filter, search]);
+
   async function makeInvoice(inquiryId: string) {
     try {
-      const invoice = await adminFetch<{ id: string; referenceNumber: string }>("/api/invoices/ledger/from-inquiry", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ inquiryId }),
-      });
+      const invoice = await adminFetch<{ id: string; referenceNumber: string }>(
+        "/api/invoices/ledger/from-inquiry",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ inquiryId }),
+        },
+      );
       router.push(`/admin/invoices/${invoice.id}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not make the invoice");
@@ -88,8 +104,22 @@ export default function AdminInquiriesPage() {
     }
   }
 
-  const filtered =
-    filter === "ALL" ? items : items.filter((i) => i.status === filter);
+  const filtered = useMemo(() => {
+    return items.filter((item) => {
+      if (filter !== "ALL" && item.status !== filter) return false;
+      return matchesQuery(
+        `${item.subject} ${item.name} ${item.email} ${item.phone || ""} ${item.productInterest || ""} ${item.message}`,
+        search,
+      );
+    });
+  }, [items, filter, search]);
+
+  const { slice, pageCount, page: safePage } = paginate(filtered, page, ADMIN_PAGE_SIZE);
+
+  const chips = [
+    { value: "ALL", label: "All" },
+    ...INQUIRY_STATUSES.map((s) => ({ value: s, label: s })),
+  ];
 
   return (
     <div className="invoice-desk">
@@ -103,104 +133,151 @@ export default function AdminInquiriesPage() {
         }
       />
 
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
-        {["ALL", ...INQUIRY_STATUSES].map((s) => (
-          <button
-            key={s}
-            type="button"
-            aria-pressed={filter === s}
-            onClick={() => setFilter(s)}
-            className={`admin-chip ${filter === s ? "admin-chip-dark" : ""}`}
-          >
-            {s}
-          </button>
-        ))}
-      </div>
+      <AdminListToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search subject, name, email, interest…"
+        chips={chips}
+        chipValue={filter}
+        onChipChange={setFilter}
+        resultLabel={loading ? undefined : `${filtered.length} inquir${filtered.length === 1 ? "y" : "ies"}`}
+      />
 
       {loading ? (
-        <p className="mt-8 text-sm text-[var(--muted)]">Loading…</p>
+        <p className="text-sm text-[var(--muted)]">Loading…</p>
       ) : filtered.length === 0 ? (
-        <div className="admin-glass p-3 text-center text-xs text-[var(--muted)]">
-          No inquiries in this filter.
+        <div className="admin-glass p-6 text-center text-sm text-[var(--muted)]">
+          No inquiries match this search or filter.
         </div>
       ) : (
-        <div className="grid gap-1.5">
-          {filtered.map((item) => (
-            <div key={item.id} className="admin-glass p-2">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="font-semibold">{item.subject}</p>
-                  <p className="text-sm text-[var(--muted)]">
-                    {item.name} · {item.email}
-                  </p>
-                  {item.productInterest && (
-                    <p className="mt-1 text-xs text-[var(--accent)]">
-                      Interest: {item.productInterest}
-                    </p>
-                  )}
-                </div>
-                <Badge>{item.status}</Badge>
-              </div>
-              <p className="mt-1.5 whitespace-pre-wrap text-xs">{item.message}</p>
-              <Textarea
-                className="mt-1.5"
-                placeholder="Reply message"
-                value={replies[item.id] ?? item.reply ?? ""}
-                onChange={(e) =>
-                  setReplies((r) => ({ ...r, [item.id]: e.target.value }))
-                }
-              />
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <Button size="sm" onClick={() => void makeQuotation(item.id)}>
-                  Make quotation
-                </Button>
-                <Button size="sm" variant="secondary" onClick={() => void makeInvoice(item.id)}>
-                  Make invoice
-                </Button>
-                {(item.quotations || []).map((quote) => (
-                  <Link key={quote.id} href={`/admin/quotations/${quote.id}`} className="admin-chip">
-                    {quote.number}
-                  </Link>
-                ))}
-                {(item.salesInvoices || []).map((invoice) => (
-                  <Link key={invoice.id} href={`/admin/invoices/${invoice.id}`} className="admin-chip admin-chip-dark">
-                    {invoice.referenceNumber}
-                  </Link>
-                ))}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() =>
-                    update(
-                      item.id,
-                      "REPLIED",
-                      replies[item.id] || item.reply || ""
-                    )
-                  }
-                >
-                  Save reply
-                </Button>
-                <Button
-                  variant="secondary"
-                  onClick={() => update(item.id, "CONVERTED")}
-                >
-                  Mark converted
-                </Button>
-                <select
-                  className="h-10 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm"
-                  value={item.status}
-                  onChange={(e) => update(item.id, e.target.value)}
-                >
-                  {INQUIRY_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {s}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-          ))}
-        </div>
+        <>
+          <div className="admin-glass overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[var(--border)] text-[var(--muted)]">
+                <tr>
+                  <th>Subject</th>
+                  <th>Contact</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {slice.map((item) => {
+                  const open = expanded === item.id;
+                  return (
+                    <Fragment key={item.id}>
+                      <tr className="border-b border-[var(--border)]">
+                        <td>
+                          <div className="font-medium">{item.subject}</div>
+                          {item.productInterest ? (
+                            <div className="text-xs text-[var(--accent)]">{item.productInterest}</div>
+                          ) : null}
+                        </td>
+                        <td>
+                          <div>{item.name}</div>
+                          <div className="text-xs text-[var(--muted)]">{item.email}</div>
+                        </td>
+                        <td>
+                          <Badge>{item.status}</Badge>
+                        </td>
+                        <td>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setExpanded(open ? null : item.id)}
+                            >
+                              {open ? "Hide" : "Open"}
+                            </Button>
+                            <Button size="sm" onClick={() => void makeQuotation(item.id)}>
+                              Quote
+                            </Button>
+                          </div>
+                        </td>
+                      </tr>
+                      {open ? (
+                        <tr className="border-b border-[var(--border)] bg-white/35">
+                          <td colSpan={4} className="!py-3">
+                            <p className="whitespace-pre-wrap text-sm">{item.message}</p>
+                            <Textarea
+                              className="mt-2"
+                              placeholder="Reply message"
+                              value={replies[item.id] ?? item.reply ?? ""}
+                              onChange={(e) =>
+                                setReplies((r) => ({ ...r, [item.id]: e.target.value }))
+                              }
+                            />
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                              <Button size="sm" variant="secondary" onClick={() => void makeInvoice(item.id)}>
+                                Make invoice
+                              </Button>
+                              {(item.quotations || []).map((quote) => (
+                                <Link
+                                  key={quote.id}
+                                  href={`/admin/quotations/${quote.id}`}
+                                  className="admin-chip"
+                                >
+                                  {quote.number}
+                                </Link>
+                              ))}
+                              {(item.salesInvoices || []).map((invoice) => (
+                                <Link
+                                  key={invoice.id}
+                                  href={`/admin/invoices/${invoice.id}`}
+                                  className="admin-chip admin-chip-dark"
+                                >
+                                  {invoice.referenceNumber}
+                                </Link>
+                              ))}
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() =>
+                                  void update(
+                                    item.id,
+                                    "REPLIED",
+                                    replies[item.id] || item.reply || "",
+                                  )
+                                }
+                              >
+                                Save reply
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="secondary"
+                                onClick={() => void update(item.id, "CONVERTED")}
+                              >
+                                Mark converted
+                              </Button>
+                              <select
+                                className="h-10 rounded-md border border-[var(--border)] bg-[var(--background)] px-3 text-sm"
+                                value={item.status}
+                                onChange={(e) => void update(item.id, e.target.value)}
+                              >
+                                {INQUIRY_STATUSES.map((s) => (
+                                  <option key={s} value={s}>
+                                    {s}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          </td>
+                        </tr>
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <AdminPagination
+            page={safePage}
+            pageCount={pageCount}
+            onPageChange={setPage}
+            total={filtered.length}
+            pageSize={ADMIN_PAGE_SIZE}
+          />
+        </>
       )}
     </div>
   );
