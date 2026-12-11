@@ -146,9 +146,12 @@ export function AdminSidebar() {
           </div>
         ))}
       </nav>
+      <p className="mt-3 px-1 text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+        Jump · ⌘K / Ctrl+K
+      </p>
       <Button
         variant="outline"
-        className="mt-4 justify-start"
+        className="mt-2 justify-start"
         onClick={() => signOut({ callbackUrl: "/admin/login" })}
       >
         <LogOut className="h-4 w-4" />

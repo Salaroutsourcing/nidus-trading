@@ -14,6 +14,7 @@ import {
   paginate,
 } from "@/components/admin/list-toolbar";
 import { adminFetch } from "@/lib/admin-fetch";
+import { downloadCsv, toCsv } from "@/lib/admin-csv";
 import { ADMIN_PAGE_SIZE, matchesQuery } from "@/lib/admin-list";
 import { INQUIRY_STATUSES } from "@/lib/constants";
 
@@ -40,6 +41,9 @@ export default function AdminInquiriesPage() {
   const [page, setPage] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkStatus, setBulkStatus] = useState<string>(INQUIRY_STATUSES[0]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -121,15 +125,82 @@ export default function AdminInquiriesPage() {
     ...INQUIRY_STATUSES.map((s) => ({ value: s, label: s })),
   ];
 
+  function toggle(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function togglePage() {
+    const ids = slice.map((row) => row.id);
+    const allSelected = ids.every((id) => selected.has(id));
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (allSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function exportCsv() {
+    const csv = toCsv(
+      ["subject", "name", "email", "phone", "status", "productInterest", "quotes", "invoices"],
+      filtered.map((item) => [
+        item.subject,
+        item.name,
+        item.email,
+        item.phone || "",
+        item.status,
+        item.productInterest || "",
+        (item.quotations || []).map((quote) => quote.number).join("; "),
+        (item.salesInvoices || []).map((invoice) => invoice.referenceNumber).join("; "),
+      ]),
+    );
+    downloadCsv(`inquiries-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+  }
+
+  async function applyBulk() {
+    const ids = [...selected];
+    if (!ids.length) {
+      toast.error("Select at least one inquiry");
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const result = await adminFetch<{ updated: number }>("/api/inquiries/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, status: bulkStatus }),
+      });
+      toast.success(`Updated ${result.updated} inquir${result.updated === 1 ? "y" : "ies"}`);
+      setSelected(new Set());
+      void load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Bulk update failed");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   return (
     <div className="invoice-desk">
       <AdminPageHeader
         title="Inquiries"
         description="Turn a lead into a quotation or kept invoice. Linked records stay attached here."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/admin/quotations">Quotations</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={exportCsv} disabled={filtered.length === 0}>
+              Export CSV
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/quotations">Quotations</Link>
+            </Button>
+          </div>
         }
       />
 
@@ -143,6 +214,26 @@ export default function AdminInquiriesPage() {
         resultLabel={loading ? undefined : `${filtered.length} inquir${filtered.length === 1 ? "y" : "ies"}`}
       />
 
+      <section className="admin-glass flex flex-wrap items-end gap-2 p-3">
+        <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">Bulk status</span>
+          <select
+            className="admin-input"
+            value={bulkStatus}
+            onChange={(event) => setBulkStatus(event.target.value)}
+          >
+            {INQUIRY_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button disabled={bulkBusy || selected.size === 0} onClick={() => void applyBulk()}>
+          {bulkBusy ? "Updating…" : `Apply to ${selected.size} selected`}
+        </Button>
+      </section>
+
       {loading ? (
         <p className="text-sm text-[var(--muted)]">Loading…</p>
       ) : filtered.length === 0 ? (
@@ -155,6 +246,14 @@ export default function AdminInquiriesPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                 <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      checked={slice.length > 0 && slice.every((row) => selected.has(row.id))}
+                      onChange={togglePage}
+                      aria-label="Select page"
+                    />
+                  </th>
                   <th>Subject</th>
                   <th>Contact</th>
                   <th>Status</th>
@@ -167,6 +266,14 @@ export default function AdminInquiriesPage() {
                   return (
                     <Fragment key={item.id}>
                       <tr className="border-b border-[var(--border)]">
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={selected.has(item.id)}
+                            onChange={() => toggle(item.id)}
+                            aria-label={`Select ${item.subject}`}
+                          />
+                        </td>
                         <td>
                           <div className="font-medium">{item.subject}</div>
                           {item.productInterest ? (
@@ -197,7 +304,7 @@ export default function AdminInquiriesPage() {
                       </tr>
                       {open ? (
                         <tr className="border-b border-[var(--border)] bg-white/35">
-                          <td colSpan={4} className="!py-3">
+                          <td colSpan={5} className="!py-3">
                             <p className="whitespace-pre-wrap text-sm">{item.message}</p>
                             <Textarea
                               className="mt-2"

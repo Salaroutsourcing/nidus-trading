@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
-import { prisma, resolvePrisma } from "@/lib/prisma";
+import { resolvePrisma } from "@/lib/prisma";
+import { getDashboardMetrics } from "@/lib/admin/dashboard-metrics";
 import { formatPKR } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { AdminPageHeader } from "@/components/admin/page-header";
@@ -10,44 +10,8 @@ import { Button } from "@/components/ui/button";
 
 export const dynamic = "force-dynamic";
 
-async function quoteSnapshot() {
-  try {
-    const openQuotes = await prisma.quotation.count({
-      where: { status: { in: ["DRAFT", "SENT"] } },
-    });
-    return { openQuotes };
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") {
-      return { openQuotes: 0 };
-    }
-    throw error;
-  }
-}
-
-async function ledgerSnapshot() {
-  try {
-    const [issuedInvoices, salesTaxAgg, furtherTaxAgg] = await Promise.all([
-      prisma.salesInvoice.count({ where: { status: "ISSUED" } }),
-      prisma.salesInvoice.aggregate({
-        _sum: { salesTax: true },
-        where: { status: "ISSUED", kind: "SALES_TAX" },
-      }),
-      prisma.salesInvoice.aggregate({
-        _sum: { furtherTax: true },
-        where: { status: "ISSUED", kind: "SALES_TAX" },
-      }),
-    ]);
-    return {
-      issuedInvoices,
-      salesTaxCollected:
-        Number(salesTaxAgg._sum.salesTax ?? 0) + Number(furtherTaxAgg._sum.furtherTax ?? 0),
-    };
-  } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2021") {
-      return { issuedInvoices: 0, salesTaxCollected: 0 };
-    }
-    throw error;
-  }
+function pct(value: number) {
+  return `${value.toFixed(value % 1 === 0 ? 0 : 1)}%`;
 }
 
 export default async function AdminDashboard() {
@@ -55,43 +19,21 @@ export default async function AdminDashboard() {
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") redirect("/admin/login");
 
-  const [
-    orders,
-    pendingQuotes,
-    inquiries,
-    products,
-    invoicedAgg,
-    recentOrders,
-  ] = await Promise.all([
-    prisma.order.count(),
-    prisma.order.count({ where: { total: 0, status: { not: "CANCELLED" } } }),
-    prisma.inquiry.count({ where: { status: "NEW" } }),
-    prisma.product.count({ where: { active: true } }),
-    prisma.order.aggregate({
-      _sum: { total: true },
-      where: { status: { not: "CANCELLED" }, total: { gt: 0 } },
-    }),
-    prisma.order.findMany({
-      take: 6,
-      orderBy: { createdAt: "desc" },
-    }),
-  ]);
-  const ledger = await ledgerSnapshot();
-  const quotes = await quoteSnapshot();
-  const issuedInvoices = ledger.issuedInvoices;
-  const salesTaxCollected = ledger.salesTaxCollected;
+  const metrics = await getDashboardMetrics();
+  const { counts, conversion, taxByMonth, margin, recentOrders } = metrics;
+  const maxTax = Math.max(...taxByMonth.map((row) => row.total), 1);
 
   const stats = [
-    { label: "Orders / Quotes", value: String(orders), href: "/admin/orders" },
-    { label: "Pending pricing", value: String(pendingQuotes), href: "/admin/invoices/orders" },
-    { label: "Open quotations", value: String(quotes.openQuotes), href: "/admin/quotations" },
-    { label: "Issued invoices", value: String(issuedInvoices), href: "/admin/invoices" },
-    { label: "Sales tax collected", value: formatPKR(salesTaxCollected), href: "/admin/invoices" },
-    { label: "New Inquiries", value: String(inquiries), href: "/admin/inquiries" },
-    { label: "Active Products", value: String(products), href: "/admin/products" },
+    { label: "Orders / Quotes", value: String(counts.orders), href: "/admin/orders" },
+    { label: "Pending pricing", value: String(counts.pendingPricing), href: "/admin/invoices/orders" },
+    { label: "Open quotations", value: String(counts.openQuotes), href: "/admin/quotations" },
+    { label: "Issued invoices", value: String(counts.issuedInvoices), href: "/admin/invoices" },
+    { label: "Sales tax collected", value: formatPKR(counts.salesTaxCollected), href: "/admin/invoices" },
+    { label: "New Inquiries", value: String(counts.newInquiries), href: "/admin/inquiries" },
+    { label: "Active Products", value: String(counts.activeProducts), href: "/admin/products" },
     {
       label: "Quoted order value",
-      value: formatPKR(invoicedAgg._sum.total || 0),
+      value: formatPKR(counts.quotedOrderValue),
       href: "/admin/orders",
     },
   ];
@@ -100,7 +42,7 @@ export default async function AdminDashboard() {
     <div className="invoice-desk">
       <AdminPageHeader
         title="Dashboard"
-        description={`Welcome back, ${session.user.name || "Admin"}. Ops snapshot for Nidus Trading.`}
+        description={`Welcome back, ${session.user.name || "Admin"}. Conversion, tax, and margin for the trading desk. Press ⌘K / Ctrl+K to jump.`}
         actions={
           <Button asChild variant="outline">
             <Link href="/admin/inquiries">Review inquiries</Link>
@@ -121,6 +63,108 @@ export default async function AdminDashboard() {
             <p className="mt-2 text-lg font-bold leading-none">{stat.value}</p>
           </Link>
         ))}
+      </div>
+
+      <div className="grid gap-3 lg:grid-cols-3">
+        <section className="admin-glass space-y-3 p-3.5 lg:col-span-1">
+          <h2 className="text-sm font-semibold">Conversion</h2>
+          <dl className="space-y-2 text-sm">
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-[var(--muted)]">Inquiry → quote</dt>
+              <dd className="font-semibold">
+                {pct(conversion.inquiryToQuoteRate)}
+                <span className="ml-1 text-xs font-normal text-[var(--muted)]">
+                  {conversion.withQuote}/{conversion.inquiries}
+                </span>
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-[var(--muted)]">Inquiry → invoice</dt>
+              <dd className="font-semibold">
+                {pct(conversion.inquiryToInvoiceRate)}
+                <span className="ml-1 text-xs font-normal text-[var(--muted)]">
+                  {conversion.withInvoice}/{conversion.inquiries}
+                </span>
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-[var(--muted)]">Quote → invoiced</dt>
+              <dd className="font-semibold">
+                {pct(conversion.quoteToInvoiceRate)}
+                <span className="ml-1 text-xs font-normal text-[var(--muted)]">
+                  {conversion.quotesInvoiced}/{conversion.quotesSent}
+                </span>
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <dt className="text-[var(--muted)]">Order → invoice</dt>
+              <dd className="font-semibold">
+                {pct(conversion.orderToInvoiceRate)}
+                <span className="ml-1 text-xs font-normal text-[var(--muted)]">
+                  {conversion.ordersWithInvoice}/{conversion.ordersPriced}
+                </span>
+              </dd>
+            </div>
+            <div className="flex items-baseline justify-between gap-2 border-t border-[var(--border)] pt-2">
+              <dt className="text-[var(--muted)]">Marked converted</dt>
+              <dd className="font-semibold">{conversion.convertedStatus}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className="admin-glass space-y-3 p-3.5 lg:col-span-1">
+          <h2 className="text-sm font-semibold">Quotation margin</h2>
+          <p className="text-xs text-[var(--muted)]">
+            Sent, accepted, and invoiced quotes — sell vs buy/expense costs.
+          </p>
+          <dl className="space-y-2 text-sm">
+            <div className="flex justify-between gap-2">
+              <dt className="text-[var(--muted)]">Quotes scored</dt>
+              <dd className="font-semibold">{margin.quoteCount}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[var(--muted)]">Sell total</dt>
+              <dd className="font-semibold">{formatPKR(margin.sellTotal)}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[var(--muted)]">Gross margin</dt>
+              <dd className="font-semibold">{formatPKR(margin.marginTotal)}</dd>
+            </div>
+            <div className="flex justify-between gap-2">
+              <dt className="text-[var(--muted)]">Margin %</dt>
+              <dd className="font-semibold text-[var(--accent)]">{pct(margin.marginPercent)}</dd>
+            </div>
+          </dl>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/admin/quotations">Open quotations</Link>
+          </Button>
+        </section>
+
+        <section className="admin-glass space-y-3 p-3.5 lg:col-span-1">
+          <h2 className="text-sm font-semibold">Sales tax by month</h2>
+          {taxByMonth.length === 0 ? (
+            <p className="text-sm text-[var(--muted)]">No issued sales-tax invoices yet.</p>
+          ) : (
+            <ul className="space-y-2">
+              {taxByMonth.map((row) => (
+                <li key={row.month}>
+                  <div className="mb-1 flex items-baseline justify-between gap-2 text-sm">
+                    <span className="font-medium">{row.month}</span>
+                    <span className="text-[var(--muted)]">
+                      {row.invoiceCount} inv · {formatPKR(row.total)}
+                    </span>
+                  </div>
+                  <div className="h-2 overflow-hidden rounded-full bg-black/5">
+                    <div
+                      className="h-full rounded-full bg-[var(--accent)]"
+                      style={{ width: `${Math.max(6, (row.total / maxTax) * 100)}%` }}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
       </div>
 
       <div>

@@ -12,6 +12,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { adminFetch } from "@/lib/admin-fetch";
+import { downloadCsv, toCsv } from "@/lib/admin-csv";
 import { ADMIN_PAGE_SIZE, matchesQuery } from "@/lib/admin-list";
 import { formatInvoiceMoney } from "@/lib/invoices/format";
 
@@ -166,9 +167,49 @@ export default function AdminCustomersPage() {
         title="Customers"
         description="Billing parties hold locked invoice references and NTNs. Inquiry leads are storefront contacts linked to quotes."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/admin/invoices/new">New invoice</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              onClick={() => {
+                if (tab === "billing") {
+                  const csv = toCsv(
+                    ["name", "company", "email", "phone", "ntn", "customerReference", "invoiceCount", "city"],
+                    parties.map((party) => [
+                      party.name,
+                      party.company,
+                      party.email,
+                      party.phone,
+                      party.ntn,
+                      party.customerReference,
+                      party.invoiceCount,
+                      party.city,
+                    ]),
+                  );
+                  downloadCsv(`billing-parties-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+                  return;
+                }
+                const csv = toCsv(
+                  ["name", "company", "email", "phone", "inquiries", "quotations", "latestSubject", "latestStatus"],
+                  filteredLeads.map((lead) => [
+                    lead.name,
+                    lead.company,
+                    lead.email,
+                    lead.phone,
+                    lead.inquiries,
+                    lead.quotations,
+                    lead.latestSubject,
+                    lead.latestStatus,
+                  ]),
+                );
+                downloadCsv(`inquiry-leads-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+              }}
+            >
+              Export CSV
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/invoices/new">New invoice</Link>
+            </Button>
+          </div>
         }
       />
 

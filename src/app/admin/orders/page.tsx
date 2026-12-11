@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -14,6 +14,7 @@ import {
   paginate,
 } from "@/components/admin/list-toolbar";
 import { adminFetch } from "@/lib/admin-fetch";
+import { downloadCsv, toCsv } from "@/lib/admin-csv";
 import { ADMIN_PAGE_SIZE, matchesQuery } from "@/lib/admin-list";
 import { ORDER_STATUSES } from "@/lib/constants";
 import { formatPKR } from "@/lib/utils";
@@ -32,14 +33,23 @@ type Order = {
 
 export default function AdminOrdersPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [orders, setOrders] = useState<Order[]>([]);
   const [notes, setNotes] = useState<Record<string, string>>({});
   const [statuses, setStatuses] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState("ALL");
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState(searchParams.get("q") || "");
   const [page, setPage] = useState(0);
   const [expanded, setExpanded] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [bulkStatus, setBulkStatus] = useState<string>(ORDER_STATUSES[0]);
+  const [bulkBusy, setBulkBusy] = useState(false);
+
+  useEffect(() => {
+    const q = searchParams.get("q");
+    if (q) setSearch(q);
+  }, [searchParams]);
 
   async function load() {
     setLoading(true);
@@ -117,15 +127,80 @@ export default function AdminOrdersPage() {
     ...ORDER_STATUSES.map((s) => ({ value: s, label: s })),
   ];
 
+  function toggle(id: string) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function togglePage() {
+    const ids = slice.map((row) => row.id);
+    const allSelected = ids.every((id) => selected.has(id));
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const id of ids) {
+        if (allSelected) next.delete(id);
+        else next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function exportCsv() {
+    const csv = toCsv(
+      ["orderNumber", "customerName", "customerEmail", "status", "total", "items"],
+      filtered.map((order) => [
+        order.orderNumber,
+        order.customerName,
+        order.customerEmail,
+        order.status,
+        order.total,
+        order.items.map((item) => `${item.name} x${item.quantity}`).join("; "),
+      ]),
+    );
+    downloadCsv(`orders-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+  }
+
+  async function applyBulk() {
+    const ids = [...selected];
+    if (!ids.length) {
+      toast.error("Select at least one order");
+      return;
+    }
+    setBulkBusy(true);
+    try {
+      const result = await adminFetch<{ updated: number }>("/api/orders/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids, status: bulkStatus }),
+      });
+      toast.success(`Updated ${result.updated} order${result.updated === 1 ? "" : "s"}`);
+      setSelected(new Set());
+      void load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Bulk update failed");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   return (
     <div className="invoice-desk">
       <AdminPageHeader
         title="Orders"
         description="Open a kept invoice from an order. The reference stays locked to that customer."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/admin/invoices">Invoice ledger</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={exportCsv} disabled={filtered.length === 0}>
+              Export CSV
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/invoices">Invoice ledger</Link>
+            </Button>
+          </div>
         }
       />
 
@@ -139,6 +214,26 @@ export default function AdminOrdersPage() {
         resultLabel={loading ? undefined : `${filtered.length} order${filtered.length === 1 ? "" : "s"}`}
       />
 
+      <section className="admin-glass flex flex-wrap items-end gap-2 p-3">
+        <label className="text-sm">
+          <span className="mb-1 block text-[var(--muted)]">Bulk status</span>
+          <select
+            className="admin-input"
+            value={bulkStatus}
+            onChange={(event) => setBulkStatus(event.target.value)}
+          >
+            {ORDER_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button disabled={bulkBusy || selected.size === 0} onClick={() => void applyBulk()}>
+          {bulkBusy ? "Updating…" : `Apply to ${selected.size} selected`}
+        </Button>
+      </section>
+
       {loading ? (
         <p className="text-sm text-[var(--muted)]">Loading…</p>
       ) : filtered.length === 0 ? (
@@ -151,6 +246,14 @@ export default function AdminOrdersPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[var(--border)] text-[var(--muted)]">
                 <tr>
+                  <th>
+                    <input
+                      type="checkbox"
+                      checked={slice.length > 0 && slice.every((row) => selected.has(row.id))}
+                      onChange={togglePage}
+                      aria-label="Select page"
+                    />
+                  </th>
                   <th>Order</th>
                   <th>Customer</th>
                   <th>Total</th>
@@ -164,6 +267,14 @@ export default function AdminOrdersPage() {
                   return (
                     <Fragment key={order.id}>
                       <tr className="border-b border-[var(--border)]">
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={selected.has(order.id)}
+                            onChange={() => toggle(order.id)}
+                            aria-label={`Select ${order.orderNumber}`}
+                          />
+                        </td>
                         <td className="font-medium">{order.orderNumber}</td>
                         <td>
                           <div>{order.customerName}</div>
@@ -192,7 +303,7 @@ export default function AdminOrdersPage() {
                       </tr>
                       {open ? (
                         <tr className="border-b border-[var(--border)] bg-white/35">
-                          <td colSpan={5} className="!py-3">
+                          <td colSpan={6} className="!py-3">
                             <p className="mb-2 text-xs text-[var(--muted)]">
                               {order.items.map((i) => `${i.name} × ${i.quantity}`).join(" · ") || "No line items"}
                             </p>
