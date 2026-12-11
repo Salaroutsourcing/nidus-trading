@@ -1,4 +1,6 @@
-import { PrismaClient } from "@prisma/client";
+// Use the WASM client so Cloudflare Workers can run Prisma + D1
+// (Node query engine uses `new Function`, which Workers disallow).
+import { PrismaClient } from "@prisma/client/wasm";
 import { PrismaD1 } from "@prisma/adapter-d1";
 
 const globalForPrisma = globalThis as unknown as {
@@ -30,7 +32,7 @@ function localPrisma(): PrismaClient {
 
 /**
  * Resolve Prisma: D1 binding when present (Workers), else local DATABASE_URL client.
- * Call this once at the top of Server Components / route handlers on Workers so the
+ * Call once at the top of Server Components / route handlers on Workers so the
  * shared `prisma` Proxy uses D1 for the rest of the request.
  */
 export async function resolvePrisma(): Promise<PrismaClient> {
@@ -47,14 +49,13 @@ export async function resolvePrisma(): Promise<PrismaClient> {
 }
 
 function resolveClientSync(): PrismaClient {
-  // Prefer a D1 client already primed by `resolvePrisma()`.
   if (globalForPrisma.prismaD1) return globalForPrisma.prismaD1;
   return localPrisma();
 }
 
 /**
  * Drop-in Prisma client. On Cloudflare Workers, call `await resolvePrisma()` first
- * (e.g. in the shop layout) so this Proxy hits D1 instead of a local sqlite URL.
+ * (e.g. in the shop layout) so this Proxy hits D1 instead of a missing local URL.
  */
 export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
   get(_target, prop, receiver) {

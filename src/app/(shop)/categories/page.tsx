@@ -13,9 +13,14 @@ export const metadata = {
 };
 
 export default async function CategoriesPage() {
-  const stored = await prisma.category.findMany({
-    orderBy: { sortOrder: "asc" },
-  });
+  let stored: Awaited<ReturnType<typeof prisma.category.findMany>> = [];
+  try {
+    stored = await prisma.category.findMany({
+      orderBy: { sortOrder: "asc" },
+    });
+  } catch {
+    stored = [];
+  }
   const categories = withListedCategories(stored);
 
   return (
