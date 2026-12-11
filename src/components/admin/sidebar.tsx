@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   FileText,
+  FolderTree,
+  ImageIcon,
   LayoutDashboard,
   ScrollText,
   LogOut,
@@ -13,6 +15,7 @@ import {
   Package,
   ShoppingBag,
   Newspaper,
+  Warehouse,
   X,
   FileDown,
   Users,
@@ -41,7 +44,12 @@ const groups: NavGroup[] = [
   },
   {
     label: "Catalog",
-    links: [{ href: "/admin/products", label: "Products", icon: Package }],
+    links: [
+      { href: "/admin/products", label: "Products", icon: Package },
+      { href: "/admin/categories", label: "Categories", icon: FolderTree },
+      { href: "/admin/inventory", label: "Inventory", icon: Warehouse },
+      { href: "/admin/media", label: "Media library", icon: ImageIcon },
+    ],
   },
   {
     label: "Sales",
