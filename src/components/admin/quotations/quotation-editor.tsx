@@ -142,7 +142,7 @@ export function QuotationEditor({ quotationId }: { quotationId: string }) {
   const locked = !quote.editable;
 
   return (
-    <div className="space-y-2">
+    <div className="invoice-desk">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{quote.status}</p>
@@ -184,7 +184,7 @@ export function QuotationEditor({ quotationId }: { quotationId: string }) {
         </div>
       </div>
 
-      <section className="admin-glass grid gap-2 p-3 sm:grid-cols-4">
+      <section className="admin-glass grid gap-1.5 p-2 sm:grid-cols-4">
         <Field label="Customer" value={quote.customerName} disabled={locked} onChange={(value) => patch({ customerName: value })} />
         <Field label="Company" value={quote.company} disabled={locked} onChange={(value) => patch({ company: value })} />
         <Field label="Phone" value={quote.phone} disabled={locked} onChange={(value) => patch({ phone: value })} />
@@ -352,7 +352,7 @@ export function QuotationEditor({ quotationId }: { quotationId: string }) {
         </label>
       </section>
 
-      <label className="admin-glass block p-3 text-[10px] text-[var(--muted)]">
+      <label className="admin-glass block p-2 text-[10px] text-[var(--muted)]">
         Note on the customer copy
         <textarea
           className="admin-input mt-1 min-h-14"

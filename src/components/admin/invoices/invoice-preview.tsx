@@ -50,7 +50,7 @@ export function InvoicePreview(props: InvoicePreviewProps) {
     props.status === "VOID" ? "Void" : props.status === "ISSUED" ? "Issued" : "Draft";
 
   return (
-    <article className="overflow-hidden rounded-md border border-[#e3e8ee] bg-white text-[#0c2348] shadow-[0_16px_40px_rgba(12,35,72,0.08)]">
+    <article className="invoice-paper overflow-hidden rounded-md border border-[#e3e8ee] bg-white text-[#0c2348] shadow-[0_10px_24px_rgba(12,35,72,0.08)]">
       <header className="flex items-start justify-between gap-3 px-4 pb-2 pt-4">
         <div>
           <img src="/brand/nidus-logo.png" alt="Nidus Trading" className="h-12 w-auto" />

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Script from "next/script";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { COOKIE_CONSENT_KEY, GA_MEASUREMENT_ID } from "@/lib/constants";
 import { Button } from "@/components/ui/button";
 
@@ -50,8 +51,10 @@ gtag('config', '${GA_MEASUREMENT_ID}');
  * accepts — rejected / undecided visitors do not get the gtag bundle.
  */
 export function CookieConsent() {
+  const pathname = usePathname();
   const [consent, setConsent] = useState<Consent>(null);
   const [ready, setReady] = useState(false);
+  const onAdmin = pathname.startsWith("/admin");
 
   useEffect(() => {
     setConsent(readConsent());
@@ -72,7 +75,7 @@ export function CookieConsent() {
     <>
       {consent === "accepted" ? <AnalyticsScripts /> : null}
 
-      {ready && consent === null ? (
+      {ready && consent === null && !onAdmin ? (
         <div
           role="dialog"
           aria-label="Cookie consent"

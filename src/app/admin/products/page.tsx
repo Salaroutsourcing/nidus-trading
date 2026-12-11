@@ -83,7 +83,7 @@ export default function AdminProductsPage() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="invoice-desk">
       <DarazProductForm
         key={`${formKey}-${editing?.id || "new"}`}
         categories={categories}
@@ -106,9 +106,9 @@ export default function AdminProductsPage() {
           placeholder="Filter by name or SKU..."
           value={q}
           onChange={(event) => setQ(event.target.value)}
-          className="mb-3 max-w-sm"
+          className="max-w-sm"
         />
-        <div className="overflow-x-auto rounded-md border border-[var(--border)] bg-[var(--surface)]">
+        <div className="admin-glass mt-1.5 overflow-x-auto">
           {booting ? (
             <p className="p-6 text-sm text-[var(--muted)]">Loading products…</p>
           ) : filtered.length === 0 ? (

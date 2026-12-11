@@ -89,10 +89,10 @@ export function ProductImageDrop({ images, onChange }: Props) {
           setOver(false);
           if (event.dataTransfer.files?.length) void addFiles(event.dataTransfer.files);
         }}
-        className={`flex min-h-36 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-4 py-6 text-center transition ${
+        className={`flex min-h-24 cursor-pointer flex-col items-center justify-center rounded-md border border-dashed px-3 py-3 text-center transition ${
           over
             ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-            : "border-[var(--border)] bg-[var(--background)]"
+            : "border-white/80 bg-white/35"
         }`}
         onClick={() => document.getElementById("product-photo-input")?.click()}
         role="button"

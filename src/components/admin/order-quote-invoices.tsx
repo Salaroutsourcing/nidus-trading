@@ -191,13 +191,15 @@ export function OrderQuoteInvoices() {
   );
 
   return (
-    <div>
-      <h1 className="display-font text-3xl font-semibold">Quote order PDFs</h1>
-      <p className="text-sm text-[var(--muted)]">
+    <div className="invoice-desk">
+      <div>
+      <h1 className="display-font text-lg font-semibold leading-tight">Quote order PDFs</h1>
+      <p className="text-[11px] text-[var(--muted)]">
         Price a quote and download a one-off PDF. For a sales-tax or commercial invoice
         that is kept for years, with a reference locked to that customer, use the{" "}
         <Link href="/admin/invoices" className="text-[var(--accent)]">invoice ledger</Link>.
       </p>
+      </div>
       {quoteCount > 0 && (
         <p className="mt-2 text-xs text-[var(--accent)]">
           {quoteCount} quote request{quoteCount === 1 ? "" : "s"} with PKR 0 totals —
@@ -208,14 +210,14 @@ export function OrderQuoteInvoices() {
       {loading ? (
         <p className="mt-8 text-sm text-[var(--muted)]">Loading orders…</p>
       ) : orders.length === 0 ? (
-        <div className="mt-8 rounded-md border border-[var(--border)] bg-[var(--surface)] p-8 text-center">
+        <div className="admin-glass p-3 text-center">
           <p className="font-semibold">No orders yet</p>
           <p className="mt-1 text-sm text-[var(--muted)]">
             Quote submissions will appear here for invoicing.
           </p>
         </div>
       ) : (
-        <div className="mt-8 space-y-4">
+        <div className="grid gap-1.5">
           {orders.map((order) => {
             const edit = edits[order.id];
             if (!edit) return null;
@@ -223,7 +225,7 @@ export function OrderQuoteInvoices() {
             return (
               <div
                 key={order.id}
-                className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5"
+                className="admin-glass p-2"
               >
                 <div className="flex flex-wrap justify-between gap-3">
                   <div>

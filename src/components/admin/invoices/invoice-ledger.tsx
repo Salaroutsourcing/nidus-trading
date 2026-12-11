@@ -204,7 +204,7 @@ export function InvoiceLedger() {
     <div className="invoice-desk">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="display-font text-xl font-semibold">Invoices</h1>
+          <h1 className="display-font text-lg font-semibold leading-tight">Invoices</h1>
           <p className="text-[11px] text-[var(--muted)]">
             One click makes a sales tax invoice, or leave it without sales tax. Each reference stays with one customer for 10 years.
           </p>
@@ -219,7 +219,7 @@ export function InvoiceLedger() {
         </div>
       </div>
 
-      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Issued" value={String(summary?.issued ?? 0)} />
         <Stat label="Drafts" value={String(summary?.drafts ?? 0)} />
         <Stat label="Sales tax collected" value={formatInvoiceMoney(summary?.salesTaxCollected ?? 0)} />
@@ -247,7 +247,7 @@ export function InvoiceLedger() {
       </div>
 
       {tab !== "settings" && (
-        <div className="grid gap-1.5 sm:grid-cols-[1fr_auto_auto_auto_auto]">
+        <div className="admin-glass grid gap-1.5 p-1.5 sm:grid-cols-[1fr_auto_auto_auto_auto]">
           <Input
             placeholder="Search reference, customer, NTN, phone"
             value={q}
@@ -286,7 +286,7 @@ export function InvoiceLedger() {
           {loading ? (
             <p className="p-6 text-sm text-[var(--muted)]">Loading invoices…</p>
           ) : !list || list.invoices.length === 0 ? (
-            <div className="p-8 text-center">
+            <div className="p-4 text-center">
               <p className="font-semibold">No invoices yet</p>
               <p className="mt-1 text-sm text-[var(--muted)]">
                 Create one, then switch it to a sales tax invoice in one click — or leave it
@@ -519,7 +519,7 @@ export function InvoiceLedger() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="admin-glass p-2.5">
+    <div className="admin-glass px-2.5 py-2">
       <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{label}</p>
       <p className="mt-1 text-lg font-bold leading-none">{value}</p>
     </div>

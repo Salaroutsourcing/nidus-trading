@@ -218,14 +218,14 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
-      <div className="mb-4 flex gap-3">
+    <section className="admin-glass p-2">
+      <div className="mb-2 flex gap-2">
         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-bold text-[#131921]">
           {step}
         </span>
         <div>
           <h2 className="font-semibold">{title}</h2>
-          <p className="text-sm text-[var(--muted)]">{hint}</p>
+          <p className="text-[11px] text-[var(--muted)]">{hint}</p>
         </div>
       </div>
       {children}
@@ -380,12 +380,12 @@ export function DarazProductForm({ categories, editing, onSaved, onCancel }: Pro
   }
 
   return (
-    <form onSubmit={onSubmit} className="space-y-4">
+    <form onSubmit={onSubmit} className="invoice-desk">
       <div>
-        <h1 className="display-font text-3xl font-semibold">
+        <h1 className="display-font text-lg font-semibold leading-tight">
           {editing ? "Edit product" : "Add product"}
         </h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
+        <p className="text-[11px] text-[var(--muted)]">
           Same order as a marketplace listing: name and category, photos, highlights,
           then price and stock. Prices stay inside the admin.
         </p>
@@ -514,7 +514,7 @@ export function DarazProductForm({ categories, editing, onSaved, onCancel }: Pro
           {form.skus.map((row, index) => (
             <div
               key={index}
-              className="grid gap-2 rounded-md border border-[var(--border)] bg-[var(--background)] p-3 md:grid-cols-6"
+              className="grid gap-1.5 rounded-md border border-white/70 bg-white/40 p-1.5 md:grid-cols-6"
             >
               <Input
                 placeholder={index === 0 ? "Variation (optional)" : "Colour or size"}
@@ -656,7 +656,7 @@ export function DarazProductForm({ categories, editing, onSaved, onCancel }: Pro
         </div>
       </Section>
 
-      <details className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
+      <details className="admin-glass p-2">
         <summary className="cursor-pointer text-sm font-semibold">
           More attributes — model, customs, certifications
         </summary>

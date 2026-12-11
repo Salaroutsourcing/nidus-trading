@@ -335,7 +335,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
           <Link href="/admin/invoices" className="text-[11px] text-[var(--muted)]">
             All invoices
           </Link>
-          <h1 className="display-font text-xl font-semibold">
+          <h1 className="display-font text-lg font-semibold leading-tight">
             {invoice ? invoice.referenceNumber : "New invoice"}
           </h1>
           <p className="text-[11px] text-[var(--muted)]">
@@ -378,9 +378,9 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
         </div>
       )}
 
-      <div className="grid items-start gap-2 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="space-y-2">
-          <section className="admin-glass p-2.5">
+      <div className="grid items-start gap-1.5 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="grid gap-1.5">
+          <section className="admin-glass p-2">
             <h2 className="font-semibold">Sales tax</h2>
             <div className="mt-2 grid gap-1.5 sm:grid-cols-2" role="group" aria-label="Invoice tax type">
               <TaxChoice
@@ -399,7 +399,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
               />
             </div>
             {form.kind === "SALES_TAX" && (
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
                 <label className="text-sm">
                   <span className="mb-1 block text-[var(--muted)]">Sales tax rate %</span>
                   <Input
@@ -464,7 +464,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             )}
           </section>
 
-          <section className="admin-glass grid gap-2 p-2.5 sm:grid-cols-[180px_1fr]">
+          <section className="admin-glass grid gap-1.5 p-2 sm:grid-cols-[160px_1fr]">
             <label className="text-xs">
               <span className="mb-1 block font-semibold">Hidden charge %</span>
               <Input
@@ -494,8 +494,8 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             </label>
           </section>
 
-          <section className="admin-glass p-2.5">
-            <h2 className="font-semibold">Customer</h2>
+          <section className="admin-glass p-2">
+            <h2 className="text-sm font-semibold">Customer</h2>
             {!invoiceId && matches.length > 0 && !form.partyId && (
               <ul className="mt-3 overflow-hidden rounded-md border border-[var(--border)]">
                 {matches.map((party) => (
@@ -540,7 +540,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
                 email, or NTN starts a separate customer instead.
               </p>
             )}
-            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
               <Field label="Name">
                 <Input
                   value={form.name}
@@ -624,8 +624,8 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             </div>
           </section>
 
-          <section className="admin-glass p-2.5">
-            <div className="flex items-center justify-between gap-3">
+          <section className="admin-glass p-2">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="font-semibold">Lines</h2>
               {!readOnly && (
                 <Button
@@ -638,9 +638,9 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
                 </Button>
               )}
             </div>
-            <div className="mt-3 space-y-3">
+            <div className="mt-1.5 grid gap-1.5">
               {form.items.map((line, index) => (
-                <div key={line.key} className="rounded-lg border border-white/70 bg-white/35 p-2">
+                <div key={line.key} className="rounded-md border border-white/70 bg-white/40 p-1.5">
                   <div className="grid gap-2 sm:grid-cols-6">
                     <label className="text-sm sm:col-span-3">
                       <span className="mb-1 block text-xs text-[var(--muted)]">Description</span>
@@ -721,7 +721,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
                 </div>
               ))}
             </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <div className="mt-1.5 grid gap-1.5 sm:grid-cols-2">
               <Field label="Discount (PKR)">
                 <Input
                   inputMode="decimal"
@@ -779,7 +779,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
             </div>
           )}
           {invoice && invoice.status !== "VOID" && (
-            <section className="admin-glass p-2.5">
+            <section className="admin-glass p-2">
               <h2 className="font-semibold">Void this invoice</h2>
               <p className="mt-1 text-sm text-[var(--muted)]">
                 Voiding keeps the record and the reference with {invoice.party.name}. The number

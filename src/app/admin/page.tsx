@@ -94,37 +94,39 @@ export default async function AdminDashboard() {
   ];
 
   return (
-    <div>
-      <h1 className="display-font text-xl font-semibold">Dashboard</h1>
-      <p className="mt-1 text-sm text-[var(--muted)]">
-        Welcome back, {session.user.name || "Admin"}
-      </p>
+    <div className="invoice-desk">
+      <div>
+        <h1 className="display-font text-lg font-semibold leading-tight">Dashboard</h1>
+        <p className="text-[11px] text-[var(--muted)]">
+          Welcome back, {session.user.name || "Admin"}
+        </p>
+      </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-1.5 xl:grid-cols-4">
         {stats.map((stat) => (
           <Link
             key={stat.label}
             href={stat.href}
-            className="admin-glass p-3 transition hover:border-[var(--accent)]"
+            className="admin-glass px-2.5 py-2 transition hover:border-[var(--accent)]"
           >
             <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
               {stat.label}
             </p>
-            <p className="mt-1 text-lg font-bold leading-none">{stat.value}</p>
+            <p className="mt-1 text-base font-bold leading-none">{stat.value}</p>
           </Link>
         ))}
       </div>
 
-      <div className="mt-3">
-        <div className="mb-2 flex items-center justify-between">
+      <div>
+        <div className="mb-1.5 flex items-center justify-between">
           <h2 className="text-sm font-semibold">Recent orders</h2>
-          <Link href="/admin/orders" className="text-sm text-[var(--accent)]">
+          <Link href="/admin/orders" className="text-xs font-semibold text-[var(--accent)]">
             View all
           </Link>
         </div>
         <div className="admin-glass overflow-hidden">
           {recentOrders.length === 0 ? (
-            <p className="p-8 text-center text-sm text-[var(--muted)]">
+            <p className="p-4 text-center text-xs text-[var(--muted)]">
               No orders yet. Quote submissions will appear here.
             </p>
           ) : (

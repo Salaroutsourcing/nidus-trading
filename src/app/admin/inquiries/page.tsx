@@ -91,23 +91,21 @@ export default function AdminInquiriesPage() {
     filter === "ALL" ? items : items.filter((i) => i.status === filter);
 
   return (
-    <div>
-      <h1 className="display-font text-2xl font-semibold">Inquiries</h1>
-      <p className="text-xs text-[var(--muted)]">
-        Make the quotation or the invoice from this inquiry. Both stay linked to it.
-      </p>
+    <div className="invoice-desk">
+      <div>
+        <h1 className="display-font text-lg font-semibold leading-tight">Inquiries</h1>
+        <p className="text-[11px] text-[var(--muted)]">
+          Make the quotation or the invoice from this inquiry. Both stay linked to it.
+        </p>
+      </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1">
         {["ALL", ...INQUIRY_STATUSES].map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setFilter(s)}
-            className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${
-              filter === s
-                ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                : "border-[var(--border)]"
-            }`}
+            className={`admin-chip ${filter === s ? "admin-chip-dark" : ""}`}
           >
             {s}
           </button>
@@ -117,13 +115,13 @@ export default function AdminInquiriesPage() {
       {loading ? (
         <p className="mt-8 text-sm text-[var(--muted)]">Loading…</p>
       ) : filtered.length === 0 ? (
-        <div className="mt-8 rounded-md border border-[var(--border)] p-8 text-center text-sm text-[var(--muted)]">
+        <div className="admin-glass p-3 text-center text-xs text-[var(--muted)]">
           No inquiries in this filter.
         </div>
       ) : (
-        <div className="mt-3 space-y-2">
+        <div className="grid gap-1.5">
           {filtered.map((item) => (
-            <div key={item.id} className="admin-glass p-3">
+            <div key={item.id} className="admin-glass p-2">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">{item.subject}</p>
@@ -138,9 +136,9 @@ export default function AdminInquiriesPage() {
                 </div>
                 <Badge>{item.status}</Badge>
               </div>
-              <p className="mt-3 whitespace-pre-wrap text-sm">{item.message}</p>
+              <p className="mt-1.5 whitespace-pre-wrap text-xs">{item.message}</p>
               <Textarea
-                className="mt-4"
+                className="mt-1.5"
                 placeholder="Reply message"
                 value={replies[item.id] ?? item.reply ?? ""}
                 onChange={(e) =>

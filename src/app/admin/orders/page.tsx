@@ -90,10 +90,10 @@ export default function AdminOrdersPage() {
     filter === "ALL" ? orders : orders.filter((o) => o.status === filter);
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="invoice-desk">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="display-font text-xl font-semibold">Orders</h1>
+          <h1 className="display-font text-lg font-semibold leading-tight">Orders</h1>
           <p className="text-xs text-[var(--muted)]">
             Open the invoice for an order from here. The reference stays with that customer.
           </p>
@@ -106,17 +106,13 @@ export default function AdminOrdersPage() {
         </Link>
       </div>
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1">
         {["ALL", ...ORDER_STATUSES].map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setFilter(s)}
-            className={`rounded-md border px-3 py-1.5 text-xs font-semibold ${
-              filter === s
-                ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                : "border-[var(--border)]"
-            }`}
+            className={`admin-chip ${filter === s ? "admin-chip-dark" : ""}`}
           >
             {s}
           </button>
@@ -126,15 +122,15 @@ export default function AdminOrdersPage() {
       {loading ? (
         <p className="mt-8 text-sm text-[var(--muted)]">Loading…</p>
       ) : filtered.length === 0 ? (
-        <div className="mt-8 rounded-md border border-[var(--border)] p-8 text-center text-sm text-[var(--muted)]">
+        <div className="admin-glass p-3 text-center text-xs text-[var(--muted)]">
           No orders in this filter.
         </div>
       ) : (
-        <div className="mt-6 space-y-4">
+        <div className="grid gap-1.5">
           {filtered.map((order) => (
             <div
               key={order.id}
-              className="admin-glass p-3"
+              className="admin-glass p-2"
             >
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
@@ -163,7 +159,7 @@ export default function AdminOrdersPage() {
                   </Link>
                 ))}
               </div>
-              <div className="mt-3 grid gap-2 md:grid-cols-[1fr_auto_auto]">
+              <div className="mt-1.5 grid gap-1.5 md:grid-cols-[1fr_auto_auto]">
                 <Textarea
                   value={notes[order.id] || ""}
                   onChange={(e) =>

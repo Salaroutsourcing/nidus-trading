@@ -88,7 +88,7 @@ export function ProductBulkDrop({ onDone }: Props) {
   }
 
   return (
-    <div className="rounded-md border border-[var(--border)] bg-[var(--surface)] p-5">
+    <div className="admin-glass p-2">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold">Upload many products</h2>
@@ -122,10 +122,10 @@ export function ProductBulkDrop({ onDone }: Props) {
               const file = event.dataTransfer.files?.[0];
               if (file) readFile(file);
             }}
-            className={`flex cursor-pointer flex-col items-center rounded-md border border-dashed px-4 py-8 text-center ${
+            className={`flex cursor-pointer flex-col items-center rounded-md border border-dashed px-3 py-4 text-center ${
               over
                 ? "border-[var(--accent)] bg-[var(--accent-soft)]"
-                : "border-[var(--border)] bg-[var(--background)]"
+                : "border-white/80 bg-white/35"
             }`}
             onClick={() => document.getElementById("catalog-file-input")?.click()}
           >

@@ -89,17 +89,17 @@ export default function AdminBlogPage() {
   }
 
   return (
-    <div className="space-y-8">
+    <div className="invoice-desk">
       <div>
-        <h1 className="display-font text-3xl font-semibold">Blog</h1>
-        <p className="text-sm text-[var(--muted)]">
+        <h1 className="display-font text-lg font-semibold leading-tight">Blog</h1>
+        <p className="text-[11px] text-[var(--muted)]">
           Create and publish SEO-optimized articles.
         </p>
       </div>
 
       <form
         onSubmit={onSubmit}
-        className="space-y-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-5"
+        className="admin-glass space-y-2 p-2"
       >
         <Input
           placeholder="Title"
@@ -114,6 +114,7 @@ export default function AdminBlogPage() {
           required
         />
         <Textarea
+          className="admin-tall"
           placeholder="Content"
           value={form.content}
           onChange={(e) => setForm({ ...form, content: e.target.value })}
@@ -167,18 +168,18 @@ export default function AdminBlogPage() {
         </div>
       </form>
 
-      <div className="space-y-3">
+      <div className="grid gap-1.5">
         {loading ? (
           <p className="text-sm text-[var(--muted)]">Loading…</p>
         ) : posts.length === 0 ? (
-          <p className="rounded-md border border-[var(--border)] p-6 text-center text-sm text-[var(--muted)]">
+          <p className="admin-glass p-3 text-center text-xs text-[var(--muted)]">
             No blog posts yet.
           </p>
         ) : (
           posts.map((post) => (
             <div
               key={post.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-[var(--border)] bg-[var(--surface)] p-4"
+              className="admin-glass flex flex-wrap items-center justify-between gap-2 p-2"
             >
               <div>
                 <p className="font-semibold">{post.title}</p>

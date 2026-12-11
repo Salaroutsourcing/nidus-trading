@@ -42,7 +42,7 @@ export function AdminSidebar() {
         <Logo variant="mark" linked={false} className="h-9 w-auto" />
         <span className="display-font text-lg font-semibold">Admin</span>
       </Link>
-      <nav className="mt-4 flex flex-1 flex-col gap-0.5">
+      <nav className="mt-3 flex flex-1 flex-col gap-0.5">
         {links.map((link) => {
           const active =
             link.href === "/admin"
@@ -53,7 +53,7 @@ export function AdminSidebar() {
               key={link.href}
               href={link.href}
               className={cn(
-                "flex items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] font-medium text-[var(--muted)] transition hover:bg-white/30 hover:text-[var(--foreground)]",
+                "flex items-center gap-2 rounded-md px-2 py-1 text-[12px] font-medium text-[var(--muted)] transition hover:bg-white/45 hover:text-[var(--foreground)]",
                 active && "bg-[var(--accent-soft)] text-[var(--foreground)]"
               )}
             >
@@ -77,7 +77,7 @@ export function AdminSidebar() {
   return (
     <>
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 lg:hidden">
+      <div className="admin-glass sticky top-1.5 z-40 mx-1.5 flex items-center justify-between px-2.5 py-1.5 lg:hidden">
         <Link href="/admin" className="flex items-center gap-2">
           <Logo variant="mark" linked={false} className="h-9 w-auto" />
           <span className="display-font text-lg font-semibold">Admin</span>
@@ -100,13 +100,13 @@ export function AdminSidebar() {
             className="fixed inset-0 z-40 bg-black/40 lg:hidden"
             onClick={() => setOpen(false)}
           />
-          <aside className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-[var(--border)] bg-[var(--surface)] p-4 lg:hidden">
+          <aside className="admin-glass fixed inset-y-2 left-2 z-50 flex w-64 max-w-[85vw] flex-col overflow-y-auto p-2.5 lg:hidden">
             {nav}
           </aside>
         </>
       )}
 
-      <aside className="admin-glass m-2 hidden h-[calc(100vh-1rem)] w-52 shrink-0 flex-col p-3 lg:flex">
+      <aside className="admin-glass sticky top-2 m-2 hidden h-[calc(100vh-1rem)] w-48 shrink-0 flex-col p-2.5 lg:flex">
         {nav}
       </aside>
     </>

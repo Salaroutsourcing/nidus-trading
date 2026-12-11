@@ -68,10 +68,10 @@ export function QuotationBoard() {
   }
 
   return (
-    <div className="space-y-3">
+    <div className="invoice-desk">
       <div className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="display-font text-xl font-semibold">Quotations</h1>
+          <h1 className="display-font text-lg font-semibold leading-tight">Quotations</h1>
           <p className="text-xs text-[var(--muted)]">
             Selling prices go to the customer. Source, buy price, and expenses stay here.
           </p>
@@ -87,9 +87,9 @@ export function QuotationBoard() {
           No quotations yet. Open a customer inquiry and choose Make quotation.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {rows.map((row) => (
-            <Link key={row.id} href={`/admin/quotations/${row.id}`} className="admin-glass block p-2.5 hover:border-[var(--accent)]">
+            <Link key={row.id} href={`/admin/quotations/${row.id}`} className="admin-glass block p-2 hover:border-[var(--accent)]">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-semibold">{row.number}</p>
                 <span className="admin-chip">{row.status}</span>
