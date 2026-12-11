@@ -92,11 +92,12 @@ export async function listCustomers(query?: string) {
   const rows = await prisma.shopCustomer.findMany({
     where: q
       ? {
+          // D1/SQLite: no Prisma `mode: "insensitive"`.
           OR: [
-            { name: { contains: q, mode: "insensitive" } },
-            { company: { contains: q, mode: "insensitive" } },
-            { phone: { contains: q, mode: "insensitive" } },
-            { email: { contains: q, mode: "insensitive" } },
+            { name: { contains: q } },
+            { company: { contains: q } },
+            { phone: { contains: q } },
+            { email: { contains: q } },
           ],
         }
       : undefined,

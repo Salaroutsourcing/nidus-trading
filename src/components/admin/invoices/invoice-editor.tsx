@@ -183,7 +183,7 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
     }
     const handle = setTimeout(() => {
       void adminFetch<InvoicePartyDTO[]>(
-        `/api/invoices/ledger/parties?q=${encodeURIComponent(form.name.trim())}`
+        `/api/invoices/ledger/parties?suggest=1&q=${encodeURIComponent(form.name.trim())}`
       )
         .then(setMatches)
         .catch(() => setMatches([]));
