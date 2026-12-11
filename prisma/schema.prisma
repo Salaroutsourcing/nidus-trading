@@ -1,14 +1,15 @@
 // Nidus Trading — Prisma schema
-// Production (Vercel): PostgreSQL via Neon. Set DATABASE_URL to the pooled connection string.
-// Local: use a Postgres URL (Neon free tier or Docker), OR temporarily set provider = "sqlite"
-// and DATABASE_URL="file:./dev.db" for offline SQLite development.
+// Cloudflare D1 (SQLite) via @prisma/adapter-d1 in production Workers.
+// Local generate/seed: DATABASE_URL="file:./dev.db"
 
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
+  previewFeatures = ["driverAdapters"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
+  // Vercel preview still injects a Postgres URL; scripts force file:./dev.db for generate/build.
   url      = env("DATABASE_URL")
 }
 
@@ -291,15 +292,15 @@ model SalesInvoice {
   status           String             @default("DRAFT") // DRAFT | ISSUED | VOID
   buyerRegistered  Boolean            @default(false)
   applyFurtherTax  Boolean            @default(false)
-  salesTaxRate     Decimal            @default(0) @db.Decimal(5, 2)
-  furtherTaxRate   Decimal            @default(0) @db.Decimal(5, 2)
-  subtotal         Decimal            @db.Decimal(14, 2)
-  discount         Decimal            @default(0) @db.Decimal(14, 2)
-  taxableAmount    Decimal            @db.Decimal(14, 2)
-  salesTax         Decimal            @default(0) @db.Decimal(14, 2)
-  furtherTax       Decimal            @default(0) @db.Decimal(14, 2)
-  shipping         Decimal            @default(0) @db.Decimal(14, 2)
-  total            Decimal            @db.Decimal(14, 2)
+  salesTaxRate     Float            @default(0) 
+  furtherTaxRate   Float            @default(0) 
+  subtotal         Float            
+  discount         Float            @default(0) 
+  taxableAmount    Float            
+  salesTax         Float            @default(0) 
+  furtherTax       Float            @default(0) 
+  shipping         Float            @default(0) 
+  total            Float            
   poNumber         String?
   notes            String?
   terms            String?
@@ -311,7 +312,7 @@ model SalesInvoice {
   order            Order?             @relation(fields: [orderId], references: [id])
   inquiryId        String?
   inquiry          Inquiry?           @relation(fields: [inquiryId], references: [id], onDelete: SetNull)
-  hiddenChargePercent Decimal         @default(0) @db.Decimal(5, 2)
+  hiddenChargePercent Float         @default(0) 
   systemGenerated  Boolean            @default(false)
   idempotencyKey   String?            @unique
   issuedAt         DateTime?
@@ -342,9 +343,9 @@ model SalesInvoiceItem {
   sku         String?
   hsCode      String?
   unit        String       @default("Nos")
-  quantity    Decimal      @db.Decimal(12, 3)
-  unitPrice   Decimal      @db.Decimal(14, 2)
-  lineTotal   Decimal      @db.Decimal(14, 2)
+  quantity    Float      
+  unitPrice   Float      
+  lineTotal   Float      
   sortOrder   Int          @default(0)
 
   @@index([invoiceId])

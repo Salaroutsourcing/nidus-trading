@@ -2,6 +2,9 @@ import type { NextAuthConfig } from "next-auth";
 
 // Edge-compatible auth config (no Prisma / Node-only imports)
 export const authConfig: NextAuthConfig = {
+  // Required on Cloudflare Workers / non-localhost hosts so Auth.js
+  // trusts the Host / X-Forwarded-Host headers from the edge.
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: {
     // Middleware only protects /admin — send unauthorized users to admin login

@@ -51,3 +51,6 @@ next-env.d.ts
 
 # root-level local sqlite
 /dev.db
+/dist/
+.vinext/
+.cloudflare/
