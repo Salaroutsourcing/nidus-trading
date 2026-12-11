@@ -42,11 +42,14 @@ After first deploy, set in Workers → `nidus-trading` → Settings → Variable
 | Name | Notes |
 |---|---|
 | `AUTH_SECRET` | `openssl rand -base64 32` |
+| `AUTH_TRUST_HOST` | `true` (required on Workers) |
 | `AUTH_URL` / `NEXTAUTH_URL` | Final Workers URL or custom domain |
 | `NEXT_PUBLIC_APP_URL` | Same public site URL |
 | `ADMIN_EMAIL` | Seeded as `admin@nidustrading.com` (change password after go-live) |
 | `RESEND_API_KEY` / `SALES_EMAIL` | Optional lead email |
 | `R2_PUBLIC_BASE_URL` | Public R2 base (if not using binding text) |
+
+**DateTime note:** Prisma’s D1 adapter expects ISO-8601 text for `DateTime` columns. If a raw seed wrote epoch milliseconds, run `migrations/0003_datetime_iso8601.sql` against remote D1 (or login/`findMany` will fail with “Could not convert value … to type DateTime”).
 
 Bindings (declared in `cloudflare.config.ts`):
 

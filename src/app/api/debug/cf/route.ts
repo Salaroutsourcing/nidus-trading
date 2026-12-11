@@ -7,6 +7,15 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const info: Record<string, unknown> = { ok: false };
 
+  info.authEnv = {
+    hasAuthSecret: Boolean(process.env.AUTH_SECRET),
+    authSecretLen: process.env.AUTH_SECRET?.length ?? 0,
+    authUrl: process.env.AUTH_URL ?? null,
+    nextAuthUrl: process.env.NEXTAUTH_URL ?? null,
+    appUrl: process.env.NEXT_PUBLIC_APP_URL ?? null,
+    authTrustHost: process.env.AUTH_TRUST_HOST ?? null,
+  };
+
   try {
     const mod = (await import("cloudflare:workers")) as {
       env?: { DB?: D1Database; IMAGES?: R2Bucket; R2_PUBLIC_BASE_URL?: string };
@@ -24,6 +33,7 @@ export async function GET() {
     info.productCount = await db.product.count();
     info.categoryCount = await db.category.count();
     info.blogCount = await db.blogPost.count({ where: { published: true } });
+    info.adminCount = await db.user.count({ where: { role: "ADMIN" } });
     info.blogs = await db.blogPost.findMany({
       where: { published: true },
       select: { id: true, slug: true, title: true },
