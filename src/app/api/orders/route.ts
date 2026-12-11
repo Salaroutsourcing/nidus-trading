@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { auth } from "@/lib/auth";
 import { requireAdmin } from "@/lib/admin";
-import { prisma } from "@/lib/prisma";
+import { prisma, resolvePrisma } from "@/lib/prisma";
 import { generateOrderNumber } from "@/lib/utils";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { notifyNewQuoteRequest } from "@/lib/notify";
@@ -32,6 +32,7 @@ export async function GET() {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  await resolvePrisma();
   await ensureLedgerSchema();
   const orders = await prisma.order.findMany({
     include: {
@@ -71,6 +72,7 @@ export async function POST(req: NextRequest) {
   }
 
   const session = await auth();
+  await resolvePrisma();
   const data = parsed.data;
   const productIds = data.items.map((i) => i.productId);
   const listedId = (id: string) => id.startsWith("tool-") || id.startsWith("item-");

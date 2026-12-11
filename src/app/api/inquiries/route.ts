@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
-import { prisma } from "@/lib/prisma";
+import { prisma, resolvePrisma } from "@/lib/prisma";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { notifyNewInquiry } from "@/lib/notify";
 import { attachInquiryCustomer } from "@/lib/customers/service";
@@ -30,6 +30,7 @@ export async function GET() {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
   try {
+    await resolvePrisma();
     await ensureLedgerSchema();
     const inquiries = await prisma.inquiry.findMany({
       orderBy: { createdAt: "desc" },

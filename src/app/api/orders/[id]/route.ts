@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/admin";
-import { prisma } from "@/lib/prisma";
+import { prisma, resolvePrisma } from "@/lib/prisma";
 import { ORDER_STATUSES } from "@/lib/constants";
 
 type Params = { params: Promise<{ id: string }> };
@@ -10,6 +10,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  await resolvePrisma();
   const { id } = await params;
   const order = await prisma.order.findUnique({
     where: { id },
@@ -26,6 +27,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  await resolvePrisma();
   const { id } = await params;
   const body = await req.json();
 
