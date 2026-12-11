@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Prisma } from "@prisma/client";
 import { auth } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { prisma, resolvePrisma } from "@/lib/prisma";
 import { formatPKR } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { AdminPageHeader } from "@/components/admin/page-header";
@@ -51,6 +51,7 @@ async function ledgerSnapshot() {
 }
 
 export default async function AdminDashboard() {
+  await resolvePrisma();
   const session = await auth();
   if (!session || session.user.role !== "ADMIN") redirect("/admin/login");
 
