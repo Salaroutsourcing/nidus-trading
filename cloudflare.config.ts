@@ -2,7 +2,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 
 /**
  * Cloudflare Workers config for nidus-trading.
- * D1: nidus-trading (uuid d1e659c4-b70b-4015-bfdc-ab2053ddf1d8)
+ * D1: nidus-trading (uuid c306a07f-6ae5-4c6f-9b89-1a0d7f47a113)
  * R2: nidus-product-images (create after enabling R2 in the dashboard)
  */
 export default defineConfig({
@@ -19,7 +19,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       DB: bindings.d1({
-        id: "d1e659c4-b70b-4015-bfdc-ab2053ddf1d8",
+        id: "c306a07f-6ae5-4c6f-9b89-1a0d7f47a113",
         name: "nidus-trading",
       }),
       // Created after you enable R2 in the Cloudflare dashboard.

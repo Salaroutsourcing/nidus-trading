@@ -5,7 +5,7 @@ Target account: **tradingnidus@gmail.com** (Workers Free → D1 + R2)
 ## Already done in this branch
 
 - [x] vinext + Cloudflare Workers scaffolding (`vite.config.ts`, `cloudflare.config.ts`)
-- [x] D1 database **nidus-trading** (`d1e659c4-b70b-4015-bfdc-ab2053ddf1d8`, APAC)
+- [x] D1 database **nidus-trading** (`c306a07f-6ae5-4c6f-9b89-1a0d7f47a113`, APAC)
 - [x] Full D1 schema (auth, catalog, orders, inquiries, invoices, quotations, shop customers)
 - [x] Catalog seed into D1 (7 categories, 82 products, 4 blog posts, admin user)
 - [x] Prisma on **SQLite** + `@prisma/adapter-d1@5.22.0` (matches Prisma 5.22)
