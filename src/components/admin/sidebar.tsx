@@ -15,6 +15,8 @@ import {
   Newspaper,
   X,
   FileDown,
+  Users,
+  Settings,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { cn } from "@/lib/utils";
@@ -46,6 +48,7 @@ const groups: NavGroup[] = [
     links: [
       { href: "/admin/orders", label: "Orders", icon: ShoppingBag },
       { href: "/admin/inquiries", label: "Inquiries", icon: MessageSquare },
+      { href: "/admin/customers", label: "Customers", icon: Users },
       { href: "/admin/quotations", label: "Quotations", icon: ScrollText },
       { href: "/admin/invoices", label: "Invoice ledger", icon: FileText, exact: true },
       {
@@ -58,6 +61,10 @@ const groups: NavGroup[] = [
   {
     label: "Content",
     links: [{ href: "/admin/blog", label: "Blog", icon: Newspaper }],
+  },
+  {
+    label: "Ops",
+    links: [{ href: "/admin/settings", label: "Settings", icon: Settings }],
   },
 ];
 

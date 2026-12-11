@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { InvoiceError } from "@/lib/invoices/errors";
+import { resolvePrisma } from "@/lib/prisma";
 import { clientKey, rateLimit } from "@/lib/rate-limit";
 import { firstIssue } from "@/lib/invoices/schema";
 
@@ -38,6 +39,7 @@ export async function adminInvoice(
     );
   }
   try {
+    await resolvePrisma();
     return await run(actor);
   } catch (error) {
     if (error instanceof InvoiceError) {

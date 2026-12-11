@@ -793,12 +793,13 @@ export async function listInvoices(query: {
     ...(query.status ? { status: query.status } : {}),
     ...(q
       ? {
+          // D1/SQLite: no Prisma `mode: "insensitive"`.
           OR: [
-            { referenceNumber: { contains: q, mode: "insensitive" } },
-            { poNumber: { contains: q, mode: "insensitive" } },
-            { party: { name: { contains: q, mode: "insensitive" } } },
-            { party: { company: { contains: q, mode: "insensitive" } } },
-            { party: { customerReference: { contains: q, mode: "insensitive" } } },
+            { referenceNumber: { contains: q } },
+            { poNumber: { contains: q } },
+            { party: { name: { contains: q } } },
+            { party: { company: { contains: q } } },
+            { party: { customerReference: { contains: q } } },
             { party: { ntn: { contains: q.replace(/\D/g, "") || q } } },
             { party: { phone: { contains: q.replace(/\D/g, "") || q } } },
           ],
@@ -890,13 +891,14 @@ export async function listRegister(query: { q?: string; year?: number }) {
       ...(query.year ? { allocatedAt: businessYearRange(query.year) } : {}),
       ...(q
         ? {
+            // D1/SQLite: no Prisma `mode: "insensitive"`.
             OR: [
-              { referenceNumber: { contains: q, mode: "insensitive" } },
-              { lockedName: { contains: q, mode: "insensitive" } },
-              { lockedCompany: { contains: q, mode: "insensitive" } },
+              { referenceNumber: { contains: q } },
+              { lockedName: { contains: q } },
+              { lockedCompany: { contains: q } },
               { lockedNtn: { contains: q.replace(/\D/g, "") || q } },
               { lockedPhone: { contains: q.replace(/\D/g, "") || q } },
-              { party: { customerReference: { contains: q, mode: "insensitive" } } },
+              { party: { customerReference: { contains: q } } },
             ],
           }
         : {}),
@@ -926,22 +928,28 @@ export async function listRegister(query: { q?: string; year?: number }) {
   return register;
 }
 
+function partySearchWhere(query: string) {
+  const digits = query.replace(/\D/g, "");
+  // D1/SQLite: no Prisma `mode: "insensitive"` — LIKE is case-insensitive for ASCII.
+  return {
+    OR: [
+      { name: { contains: query } },
+      { company: { contains: query } },
+      { customerReference: { contains: query } },
+      { email: { contains: query } },
+      ...(digits.length >= 3
+        ? [{ phone: { contains: digits } }, { ntn: { contains: digits } }]
+        : []),
+    ],
+  };
+}
+
 export async function searchParties(q: string) {
   const query = q.trim();
   if (query.length < 2) return [];
-  const digits = query.replace(/\D/g, "");
+  await ensureInvoiceGuards();
   const rows = await prisma.invoiceParty.findMany({
-    where: {
-      OR: [
-        { name: { contains: query, mode: "insensitive" } },
-        { company: { contains: query, mode: "insensitive" } },
-        { customerReference: { contains: query, mode: "insensitive" } },
-        { email: { contains: query, mode: "insensitive" } },
-        ...(digits.length >= 3
-          ? [{ phone: { contains: digits } }, { ntn: { contains: digits } }]
-          : []),
-      ],
-    },
+    where: partySearchWhere(query),
     orderBy: { name: "asc" },
     take: 8,
   });
@@ -958,6 +966,119 @@ export async function searchParties(q: string) {
     strn: party.strn,
     registered: party.registered,
   }));
+}
+
+export async function listBillingParties(query?: string) {
+  await ensureInvoiceGuards();
+  const q = query?.trim();
+  const rows = await prisma.invoiceParty.findMany({
+    where: q && q.length >= 1 ? partySearchWhere(q) : undefined,
+    include: {
+      _count: { select: { invoices: true, references: true } },
+      invoices: {
+        where: { status: { not: "VOID" } },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: {
+          id: true,
+          referenceNumber: true,
+          status: true,
+          createdAt: true,
+        },
+      },
+    },
+    orderBy: { updatedAt: "desc" },
+    take: 200,
+  });
+  return rows.map((party) => ({
+    id: party.id,
+    customerReference: party.customerReference,
+    name: party.name,
+    company: party.company || "",
+    email: party.email || "",
+    phone: party.phone ? formatPhone(party.phone) : "",
+    address: party.address,
+    city: party.city || "",
+    ntn: party.ntn || "",
+    strn: party.strn || "",
+    registered: party.registered,
+    invoiceCount: party._count.invoices,
+    referenceCount: party._count.references,
+    latestInvoice: party.invoices[0]
+      ? {
+          id: party.invoices[0].id,
+          referenceNumber: party.invoices[0].referenceNumber,
+          status: party.invoices[0].status,
+          createdAt: party.invoices[0].createdAt.toISOString(),
+        }
+      : null,
+    updatedAt: party.updatedAt.toISOString(),
+  }));
+}
+
+export async function getBillingParty(id: string) {
+  await ensureInvoiceGuards();
+  const party = await prisma.invoiceParty.findUnique({
+    where: { id },
+    include: {
+      invoices: {
+        orderBy: { createdAt: "desc" },
+        take: 40,
+        select: {
+          id: true,
+          referenceNumber: true,
+          kind: true,
+          status: true,
+          total: true,
+          createdAt: true,
+          issuedAt: true,
+        },
+      },
+      references: {
+        orderBy: { allocatedAt: "desc" },
+        take: 40,
+        select: {
+          referenceNumber: true,
+          lockedName: true,
+          lockedNtn: true,
+          allocatedAt: true,
+          invoiceId: true,
+        },
+      },
+    },
+  });
+  if (!party) return null;
+  return {
+    id: party.id,
+    customerReference: party.customerReference,
+    name: party.name,
+    company: party.company || "",
+    email: party.email || "",
+    phone: party.phone ? formatPhone(party.phone) : "",
+    address: party.address,
+    city: party.city || "",
+    ntn: party.ntn || "",
+    strn: party.strn || "",
+    registered: party.registered,
+    createdAt: party.createdAt.toISOString(),
+    updatedAt: party.updatedAt.toISOString(),
+    invoices: party.invoices.map((invoice) => ({
+      id: invoice.id,
+      referenceNumber: invoice.referenceNumber,
+      kind: invoice.kind,
+      status: invoice.status,
+      total: Number(invoice.total),
+      createdAt: invoice.createdAt.toISOString(),
+      issuedAt: invoice.issuedAt?.toISOString() ?? null,
+    })),
+    references: party.references.map((row) => ({
+      referenceNumber: row.referenceNumber,
+      lockedName: row.lockedName,
+      lockedNtn: row.lockedNtn || "",
+      allocatedAt: row.allocatedAt.toISOString(),
+      invoiceId: row.invoiceId,
+    })),
+  };
 }
 
 export async function createFromOrder(orderId: string, actor: string) {

@@ -5,16 +5,15 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { AdminPageHeader } from "@/components/admin/page-header";
+import { InvoiceSettingsForm } from "@/components/admin/invoice-settings-form";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { adminFetch } from "@/lib/admin-fetch";
 import { formatInvoiceDate, formatInvoiceMoney } from "@/lib/invoices/format";
 import type { InvoiceKind } from "@/lib/invoices/totals";
 import type {
   InvoiceDTO,
-  InvoiceSettingsDTO,
   InvoiceSummary,
   ReferenceRegisterRow,
 } from "@/lib/invoices/types";
@@ -43,9 +42,6 @@ export function InvoiceLedger() {
   const [year, setYear] = useState("all");
   const [list, setList] = useState<ListResponse | null>(null);
   const [register, setRegister] = useState<ReferenceRegisterRow[]>([]);
-  const [settings, setSettings] = useState<InvoiceSettingsDTO | null>(null);
-  const [salesTaxRate, setSalesTaxRate] = useState("18");
-  const [furtherTaxRate, setFurtherTaxRate] = useState("4");
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -79,14 +75,8 @@ export function InvoiceLedger() {
     async function boot() {
       setLoading(true);
       try {
-        const [nextSettings, nextOrders] = await Promise.all([
-          adminFetch<InvoiceSettingsDTO>("/api/invoices/ledger/settings"),
-          adminFetch<OrderRow[]>("/api/orders"),
-        ]);
+        const nextOrders = await adminFetch<OrderRow[]>("/api/orders");
         if (cancelled) return;
-        setSettings(nextSettings);
-        setSalesTaxRate(String(nextSettings.salesTaxRate));
-        setFurtherTaxRate(String(nextSettings.furtherTaxRate));
         setOrders(Array.isArray(nextOrders) ? nextOrders.slice(0, 12) : []);
         await loadInvoices();
       } catch (error) {
@@ -175,30 +165,6 @@ export function InvoiceLedger() {
     }
   }
 
-  async function saveSettings() {
-    if (!settings) return;
-    setBusyId("settings");
-    try {
-      const saved = await adminFetch<InvoiceSettingsDTO>("/api/invoices/ledger/settings", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          ...settings,
-          salesTaxRate: Number(salesTaxRate),
-          furtherTaxRate: Number(furtherTaxRate),
-        }),
-      });
-      setSettings(saved);
-      setSalesTaxRate(String(saved.salesTaxRate));
-      setFurtherTaxRate(String(saved.furtherTaxRate));
-      toast.success("Invoice settings saved");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Could not save settings");
-    } finally {
-      setBusyId(null);
-    }
-  }
-
   const summary = list?.summary;
 
   return (
@@ -243,6 +209,9 @@ export function InvoiceLedger() {
         <TabButton active={tab === "settings"} onClick={() => setTab("settings")}>
           Seller tax settings
         </TabButton>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/admin/settings">Open Settings hub</Link>
+        </Button>
       </div>
 
       {tab !== "settings" && (
@@ -423,64 +392,7 @@ export function InvoiceLedger() {
         </div>
       )}
 
-      {tab === "settings" && settings && (
-        <section className="admin-glass max-w-2xl p-2.5">
-          <h2 className="font-semibold">Nidus Trading tax identity</h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            These details print on every sales tax invoice and are frozen on the document when
-            you issue it. Confirm the rates against your current registration before issuing.
-          </p>
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <label className="text-sm">
-              <span className="mb-1 block text-[var(--muted)]">Seller NTN</span>
-              <Input
-                value={settings.sellerNtn}
-                onChange={(event) => setSettings({ ...settings, sellerNtn: event.target.value })}
-              />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block text-[var(--muted)]">Seller STRN</span>
-              <Input
-                value={settings.sellerStrn}
-                onChange={(event) => setSettings({ ...settings, sellerStrn: event.target.value })}
-              />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block text-[var(--muted)]">Sales tax rate %</span>
-              <Input
-                inputMode="decimal"
-                value={salesTaxRate}
-                onChange={(event) => setSalesTaxRate(event.target.value)}
-              />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block text-[var(--muted)]">Further tax rate %</span>
-              <Input
-                inputMode="decimal"
-                value={furtherTaxRate}
-                onChange={(event) => setFurtherTaxRate(event.target.value)}
-              />
-            </label>
-          </div>
-          <label className="mt-3 block text-sm">
-            <span className="mb-1 block text-[var(--muted)]">Payment details</span>
-            <Textarea
-              value={settings.paymentDetails}
-              onChange={(event) => setSettings({ ...settings, paymentDetails: event.target.value })}
-            />
-          </label>
-          <label className="mt-3 block text-sm">
-            <span className="mb-1 block text-[var(--muted)]">Default terms</span>
-            <Textarea
-              value={settings.defaultTerms}
-              onChange={(event) => setSettings({ ...settings, defaultTerms: event.target.value })}
-            />
-          </label>
-          <Button className="mt-3" disabled={busyId === "settings"} onClick={() => void saveSettings()}>
-            Save settings
-          </Button>
-        </section>
-      )}
+      {tab === "settings" && <InvoiceSettingsForm compact />}
 
       {tab === "invoices" && orders.length > 0 && (
         <section>

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { adminFetch } from "@/lib/admin-fetch";
 import { formatInvoiceMoney } from "@/lib/invoices/format";
+import type { InvoicePartyDTO } from "@/lib/invoices/types";
 import type { QuoteAdmin } from "@/lib/quotations/types";
 
 type Line = QuoteAdmin["items"][number];
@@ -28,12 +29,28 @@ export function QuotationEditor({ quotationId }: { quotationId: string }) {
   const router = useRouter();
   const [quote, setQuote] = useState<QuoteAdmin | null>(null);
   const [saving, setSaving] = useState(false);
+  const [matches, setMatches] = useState<InvoicePartyDTO[]>([]);
 
   useEffect(() => {
     void adminFetch<QuoteAdmin>(`/api/quotations/${quotationId}`)
       .then(setQuote)
       .catch((error) => toast.error(error instanceof Error ? error.message : "Could not open quotation"));
   }, [quotationId]);
+
+  useEffect(() => {
+    if (!quote || !quote.editable || quote.customerName.trim().length < 2) {
+      setMatches([]);
+      return;
+    }
+    const handle = setTimeout(() => {
+      void adminFetch<InvoicePartyDTO[]>(
+        `/api/invoices/ledger/parties?suggest=1&q=${encodeURIComponent(quote.customerName.trim())}`,
+      )
+        .then(setMatches)
+        .catch(() => setMatches([]));
+    }, 250);
+    return () => clearTimeout(handle);
+  }, [quote?.customerName, quote?.editable]);
 
   if (!quote) return <p className="text-xs text-[var(--muted)]">Opening quotation…</p>;
 
@@ -193,7 +210,43 @@ export function QuotationEditor({ quotationId }: { quotationId: string }) {
         </div>
       </div>
 
-      <section className="admin-glass grid gap-1.5 p-2 sm:grid-cols-4">
+      <section className="admin-glass space-y-2 p-3">
+        <h2 className="text-sm font-semibold">Customer</h2>
+        {!locked && matches.length > 0 ? (
+          <ul className="overflow-hidden rounded-md border border-[var(--border)]">
+            {matches.map((party) => (
+              <li key={party.id}>
+                <button
+                  type="button"
+                  className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-black/[0.03]"
+                  onClick={() => {
+                    setMatches([]);
+                    patch({
+                      customerName: party.name,
+                      company: party.company || "",
+                      email: party.email || "",
+                      phone: party.phone || "",
+                      address: party.address || "",
+                      city: party.city || "",
+                      ntn: party.ntn || "",
+                    });
+                  }}
+                >
+                  <span>
+                    <span className="font-medium">{party.name}</span>
+                    <span className="block text-xs text-[var(--muted)]">
+                      {party.customerReference}
+                      {party.ntn ? ` · NTN ${party.ntn}` : ""}
+                      {party.phone ? ` · ${party.phone}` : ""}
+                    </span>
+                  </span>
+                  <span className="text-xs text-[var(--accent)]">Use billing party</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <div className="grid gap-1.5 sm:grid-cols-4">
         <Field label="Customer" value={quote.customerName} disabled={locked} onChange={(value) => patch({ customerName: value })} />
         <Field label="Company" value={quote.company} disabled={locked} onChange={(value) => patch({ company: value })} />
         <Field label="Phone" value={quote.phone} disabled={locked} onChange={(value) => patch({ phone: value })} />
@@ -224,6 +277,7 @@ export function QuotationEditor({ quotationId }: { quotationId: string }) {
           />
           Show sales tax on the customer copy
         </label>
+        </div>
       </section>
 
       <section className="admin-glass overflow-x-auto p-2">
