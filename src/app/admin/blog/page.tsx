@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminPageHeader } from "@/components/admin/page-header";
 import { adminFetch } from "@/lib/admin-fetch";
 import { parseJsonArray } from "@/lib/utils";
 
@@ -90,16 +91,14 @@ export default function AdminBlogPage() {
 
   return (
     <div className="invoice-desk">
-      <div>
-        <h1 className="display-font text-lg font-semibold leading-tight">Blog</h1>
-        <p className="text-[11px] text-[var(--muted)]">
-          Create and publish SEO-optimized articles.
-        </p>
-      </div>
+      <AdminPageHeader
+        title="Blog"
+        description="Create and publish SEO-optimized articles for the storefront."
+      />
 
       <form
         onSubmit={onSubmit}
-        className="admin-glass space-y-2 p-2"
+        className="admin-glass space-y-3 p-4"
       >
         <Input
           placeholder="Title"

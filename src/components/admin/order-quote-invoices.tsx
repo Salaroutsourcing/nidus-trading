@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -192,14 +193,19 @@ export function OrderQuoteInvoices() {
 
   return (
     <div className="invoice-desk">
-      <div>
-      <h1 className="display-font text-lg font-semibold leading-tight">Quote order PDFs</h1>
-      <p className="text-[11px] text-[var(--muted)]">
-        Price a quote and download a one-off PDF. For a sales-tax or commercial invoice
-        that is kept for years, with a reference locked to that customer, use the{" "}
-        <Link href="/admin/invoices" className="text-[var(--accent)]">invoice ledger</Link>.
-      </p>
-      </div>
+      <AdminPageHeader
+        crumbs={[
+          { label: "Sales", href: "/admin/orders" },
+          { label: "Quote order PDFs" },
+        ]}
+        title="Quote order PDFs"
+        description="Price an order and download a one-off PDF. For a kept sales-tax or commercial invoice with a locked customer reference, use the invoice ledger."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/admin/invoices">Invoice ledger</Link>
+          </Button>
+        }
+      />
       {quoteCount > 0 && (
         <p className="mt-2 text-xs text-[var(--accent)]">
           {quoteCount} quote request{quoteCount === 1 ? "" : "s"} with PKR 0 totals —

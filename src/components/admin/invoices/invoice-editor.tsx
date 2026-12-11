@@ -330,18 +330,24 @@ export function InvoiceEditor({ invoiceId }: { invoiceId: string | null }) {
 
   return (
     <div className="invoice-desk">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <Link href="/admin/invoices" className="text-[11px] text-[var(--muted)]">
-            All invoices
-          </Link>
-          <h1 className="display-font text-lg font-semibold leading-tight">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0 space-y-1.5">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-[11px] text-[var(--muted)]">
+            <Link href="/admin/invoices" className="font-medium transition hover:text-[var(--accent)]">
+              Invoice ledger
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="font-semibold text-[var(--foreground)]">
+              {invoice ? invoice.referenceNumber : "New invoice"}
+            </span>
+          </nav>
+          <h1 className="display-font text-xl font-semibold leading-tight sm:text-2xl">
             {invoice ? invoice.referenceNumber : "New invoice"}
           </h1>
-          <p className="text-[11px] text-[var(--muted)]">
-            One click switches between a sales tax invoice and an invoice without sales tax. After you generate it, you can still correct it. The reference stays with this customer.
+          <p className="max-w-2xl text-sm leading-relaxed text-[var(--muted)]">
+            Switch between sales tax and commercial. After issue you can still correct lines; the reference stays with this customer.
           </p>
-          <div className="mt-1 flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {invoice?.orderId && (
               <Link href="/admin/orders" className="admin-chip">
                 Order {invoice.orderNumber || "linked"}

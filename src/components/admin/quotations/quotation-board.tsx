@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin/page-header";
+import { Button } from "@/components/ui/button";
 import { adminFetch } from "@/lib/admin-fetch";
 import { formatInvoiceMoney } from "@/lib/invoices/format";
 import type { QuoteListItem } from "@/lib/quotations/types";
@@ -69,37 +71,39 @@ export function QuotationBoard() {
 
   return (
     <div className="invoice-desk">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="display-font text-lg font-semibold leading-tight">Quotations</h1>
-          <p className="text-xs text-[var(--muted)]">
-            Selling prices go to the customer. Source, buy price, and expenses stay here.
-          </p>
-        </div>
-        <button type="button" onClick={() => void createBlank()} className="admin-chip admin-chip-accent">
-          New quotation
-        </button>
-      </div>
+      <AdminPageHeader
+        title="Quotations"
+        description="Customer-facing sell prices live here. Source, buy price, and expenses stay private."
+        actions={
+          <Button type="button" onClick={() => void createBlank()}>
+            New quotation
+          </Button>
+        }
+      />
       {loading ? (
-        <p className="text-xs text-[var(--muted)]">Loading quotations…</p>
+        <p className="text-sm text-[var(--muted)]">Loading quotations…</p>
       ) : rows.length === 0 ? (
-        <p className="admin-glass p-3 text-xs text-[var(--muted)]">
+        <p className="admin-glass p-4 text-sm text-[var(--muted)]">
           No quotations yet. Open a customer inquiry and choose Make quotation.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {rows.map((row) => (
-            <Link key={row.id} href={`/admin/quotations/${row.id}`} className="admin-glass block p-2 hover:border-[var(--accent)]">
+            <Link
+              key={row.id}
+              href={`/admin/quotations/${row.id}`}
+              className="admin-glass block p-3.5 transition hover:border-[var(--accent)]"
+            >
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm font-semibold">{row.number}</p>
                 <span className="admin-chip">{row.status}</span>
               </div>
-              <p className="truncate text-[11px] text-[var(--muted)]">
+              <p className="mt-1 truncate text-sm text-[var(--muted)]">
                 {row.customerName}
                 {row.company ? ` · ${row.company}` : ""}
               </p>
-              <p className="mt-1 text-[11px]">Sell {formatInvoiceMoney(row.sellTotal)}</p>
-              <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">
+              <p className="mt-2 text-sm">Sell {formatInvoiceMoney(row.sellTotal)}</p>
+              <p className="text-[11px] uppercase tracking-wider text-[var(--muted)]">
                 Margin {formatInvoiceMoney(row.margin)}
               </p>
             </Link>

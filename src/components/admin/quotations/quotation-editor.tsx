@@ -143,10 +143,19 @@ export function QuotationEditor({ quotationId }: { quotationId: string }) {
 
   return (
     <div className="invoice-desk">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{quote.status}</p>
-          <h1 className="display-font text-xl font-semibold">{quote.number}</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1 text-[11px] text-[var(--muted)]">
+            <Link href="/admin/quotations" className="font-medium transition hover:text-[var(--accent)]">
+              Quotations
+            </Link>
+            <span aria-hidden="true">/</span>
+            <span className="font-semibold text-[var(--foreground)]">{quote.number}</span>
+          </nav>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">
+            {quote.status}
+          </p>
+          <h1 className="display-font text-xl font-semibold sm:text-2xl">{quote.number}</h1>
         </div>
         <div className="flex flex-wrap gap-1.5">
           <button type="button" className="admin-chip" onClick={() => void copyLink()}>

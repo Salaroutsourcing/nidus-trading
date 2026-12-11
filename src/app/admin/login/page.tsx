@@ -49,14 +49,19 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="admin-shell flex min-h-screen items-center justify-center px-4">
-      <div className="admin-glass w-full max-w-sm p-4">
-        <Logo linked={false} className="mb-3 h-12 w-auto" />
-        <h1 className="display-font text-xl font-semibold">Admin Portal</h1>
-        <p className="mt-1 text-xs text-[var(--muted)]">
-          Secure access for Nidus Trading operations.
+    <div className="admin-shell flex min-h-screen items-center justify-center px-4 py-10">
+      <div className="admin-glass w-full max-w-md p-6 sm:p-7">
+        <Logo linked={false} className="mb-4 h-12 w-auto" />
+        <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[var(--muted)]">
+          Nidus Ops
         </p>
-        <form method="post" onSubmit={onSubmit} className="mt-3 space-y-2">
+        <h1 className="display-font mt-1 text-2xl font-semibold tracking-tight">
+          Trading desk sign-in
+        </h1>
+        <p className="mt-2 text-sm leading-relaxed text-[var(--muted)]">
+          Secure access for Nidus Trading operations — invoices, quotations, and catalog.
+        </p>
+        <form method="post" onSubmit={onSubmit} className="mt-5 space-y-3">
           <Input
             name="email"
             type="email"

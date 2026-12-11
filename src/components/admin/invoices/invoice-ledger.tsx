@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
+import { AdminPageHeader } from "@/components/admin/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -202,24 +203,22 @@ export function InvoiceLedger() {
 
   return (
     <div className="invoice-desk">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="display-font text-lg font-semibold leading-tight">Invoices</h1>
-          <p className="text-[11px] text-[var(--muted)]">
-            One click makes a sales tax invoice, or leave it without sales tax. Each reference stays with one customer for 10 years.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild>
-            <Link href="/admin/invoices/new">New invoice</Link>
-          </Button>
-          <Button asChild variant="outline">
-            <Link href="/admin/invoices/orders">Quote order PDFs</Link>
-          </Button>
-        </div>
-      </div>
+      <AdminPageHeader
+        title="Invoice ledger"
+        description="Kept sales-tax or commercial invoices. Each reference stays with one customer for 10 years. For one-off priced PDFs, use Quote order PDFs."
+        actions={
+          <>
+            <Button asChild>
+              <Link href="/admin/invoices/new">New invoice</Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/invoices/orders">Quote order PDFs</Link>
+            </Button>
+          </>
+        }
+      />
 
-      <div className="grid gap-1.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Stat label="Issued" value={String(summary?.issued ?? 0)} />
         <Stat label="Drafts" value={String(summary?.drafts ?? 0)} />
         <Stat label="Sales tax collected" value={formatInvoiceMoney(summary?.salesTaxCollected ?? 0)} />
@@ -519,9 +518,9 @@ export function InvoiceLedger() {
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="admin-glass px-2.5 py-2">
-      <p className="text-[10px] uppercase tracking-wider text-[var(--muted)]">{label}</p>
-      <p className="mt-1 text-lg font-bold leading-none">{value}</p>
+    <div className="admin-glass px-3.5 py-3">
+      <p className="text-[11px] uppercase tracking-wider text-[var(--muted)]">{label}</p>
+      <p className="mt-2 text-lg font-bold leading-none">{value}</p>
     </div>
   );
 }
@@ -538,6 +537,7 @@ function TabButton({
   return (
     <button
       type="button"
+      aria-pressed={active}
       onClick={onClick}
       className={`admin-chip ${active ? "admin-chip-dark" : ""}`}
     >

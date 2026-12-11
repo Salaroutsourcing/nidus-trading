@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { AdminSidebar } from "@/components/admin/sidebar";
 
@@ -8,21 +7,17 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
-  const headerList = await headers();
-  const pathname = headerList.get("x-pathname") || headerList.get("x-url") || "";
-  const isLogin =
-    pathname.includes("/admin/login") ||
-    (!session || session.user.role !== "ADMIN");
 
   if (!session || session.user.role !== "ADMIN") {
-    return <div className="min-h-screen bg-[var(--background)]">{children}</div>;
+    return <div className="admin-shell min-h-screen">{children}</div>;
   }
 
-  void isLogin;
   return (
     <div className="admin-shell flex min-h-screen flex-col lg:flex-row">
       <AdminSidebar />
-      <div className="min-w-0 flex-1 overflow-auto p-2 lg:p-2.5">{children}</div>
+      <main className="admin-main min-w-0 flex-1 overflow-auto p-3 sm:p-4 lg:p-5">
+        {children}
+      </main>
     </div>
   );
 }

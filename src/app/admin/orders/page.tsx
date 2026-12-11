@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { AdminPageHeader } from "@/components/admin/page-header";
 import { adminFetch } from "@/lib/admin-fetch";
 import { ORDER_STATUSES } from "@/lib/constants";
 import { formatPKR } from "@/lib/utils";
@@ -91,26 +92,22 @@ export default function AdminOrdersPage() {
 
   return (
     <div className="invoice-desk">
-      <div className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="display-font text-lg font-semibold leading-tight">Orders</h1>
-          <p className="text-xs text-[var(--muted)]">
-            Open the invoice for an order from here. The reference stays with that customer.
-          </p>
-        </div>
-        <Link
-          href="/admin/invoices"
-          className="text-sm font-semibold text-[var(--accent)] hover:underline"
-        >
-          Open invoices →
-        </Link>
-      </div>
+      <AdminPageHeader
+        title="Orders"
+        description="Open a kept invoice from an order. The reference stays locked to that customer."
+        actions={
+          <Button asChild variant="outline">
+            <Link href="/admin/invoices">Invoice ledger</Link>
+          </Button>
+        }
+      />
 
-      <div className="flex flex-wrap gap-1">
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
         {["ALL", ...ORDER_STATUSES].map((s) => (
           <button
             key={s}
             type="button"
+            aria-pressed={filter === s}
             onClick={() => setFilter(s)}
             className={`admin-chip ${filter === s ? "admin-chip-dark" : ""}`}
           >
