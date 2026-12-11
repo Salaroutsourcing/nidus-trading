@@ -22,7 +22,9 @@ export default async function AdminLayout({
   return (
     <div className="admin-shell flex min-h-screen flex-col lg:flex-row">
       <AdminSidebar />
-      <div className="min-w-0 flex-1 overflow-auto p-2 lg:p-2.5">{children}</div>
+      <div className="admin-main">
+        <div className="admin-frame">{children}</div>
+      </div>
     </div>
   );
 }

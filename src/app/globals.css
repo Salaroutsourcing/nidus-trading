@@ -386,6 +386,17 @@ textarea.admin-input {
   margin-top: 0.45rem;
 }
 
+.admin-main {
+  min-width: 0;
+  flex: 1;
+  overflow: auto;
+  padding: 0.5rem 0.75rem 1.25rem;
+}
+
+.admin-frame {
+  width: min(100%, 1040px);
+}
+
 .invoice-desk {
   display: flex;
   flex-direction: column;
