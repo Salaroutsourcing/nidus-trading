@@ -191,7 +191,7 @@ export default function AdminOrdersPage() {
     <div className="invoice-desk">
       <AdminPageHeader
         title="Orders"
-        description="Open a kept invoice from an order. The reference stays locked to that customer."
+        description="Manage quote requests, update status in bulk, and open a kept sales invoice when ready."
         actions={
           <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={exportCsv} disabled={filtered.length === 0}>

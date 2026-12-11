@@ -2,24 +2,23 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { getSession, signIn, signOut } from "next-auth/react";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function AdminLoginPage() {
-  const router = useRouter();
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     void (async () => {
       const session = await getSession();
       if (session?.user?.role === "ADMIN") {
-        router.replace("/admin");
+        // Full load so admin layout CSS/sidebar always paint on first desk view.
+        window.location.replace("/admin");
       }
     })();
-  }, [router]);
+  }, []);
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,10 +41,9 @@ export default function AdminLoginPage() {
       toast.error("This account does not have admin access");
       return;
     }
-    setLoading(false);
     toast.success("Admin access granted");
-    router.push("/admin");
-    router.refresh();
+    // Hard navigation avoids a client transition that can paint /admin without shell CSS.
+    window.location.assign("/admin");
   }
 
   return (

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { ConfirmDialog } from "@/components/admin/confirm-dialog";
 import { AdminPageHeader } from "@/components/admin/page-header";
 import { SingleImageDrop } from "@/components/admin/single-image-drop";
 import { adminFetch } from "@/lib/admin-fetch";
@@ -39,6 +40,8 @@ export default function AdminBlogPage() {
   const [form, setForm] = useState(empty);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -208,23 +211,7 @@ export default function AdminBlogPage() {
                 >
                   Edit
                 </Button>
-                <Button
-                  size="sm"
-                  variant="danger"
-                  onClick={async () => {
-                    try {
-                      await adminFetch(`/api/blog/${post.id}`, {
-                        method: "DELETE",
-                      });
-                      toast.success("Deleted");
-                      void load();
-                    } catch (err) {
-                      toast.error(
-                        err instanceof Error ? err.message : "Delete failed"
-                      );
-                    }
-                  }}
-                >
+                <Button size="sm" variant="danger" onClick={() => setDeleteId(post.id)}>
                   Delete
                 </Button>
               </div>
@@ -232,6 +219,34 @@ export default function AdminBlogPage() {
           ))
         )}
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteId)}
+        title="Delete blog post?"
+        description="This removes the post from the storefront. You can recreate it later if needed."
+        confirmLabel="Delete"
+        danger
+        busy={deleting}
+        onCancel={() => setDeleteId(null)}
+        onConfirm={() => {
+          if (!deleteId) return;
+          setDeleting(true);
+          void adminFetch(`/api/blog/${deleteId}`, { method: "DELETE" })
+            .then(() => {
+              toast.success("Post deleted");
+              if (editingId === deleteId) {
+                setEditingId(null);
+                setForm(empty);
+              }
+              setDeleteId(null);
+              void load();
+            })
+            .catch((err) => {
+              toast.error(err instanceof Error ? err.message : "Delete failed");
+            })
+            .finally(() => setDeleting(false));
+        }}
+      />
     </div>
   );
 }

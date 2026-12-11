@@ -76,16 +76,16 @@ const groups: NavGroup[] = [
   },
 ];
 
+const INVOICE_LEDGER_RESERVED = new Set(["orders", "new"]);
+
 function linkActive(pathname: string, link: NavLink) {
   if (link.exact) {
-    // Invoice ledger should stay active on /admin/invoices and /admin/invoices/[id]
-    // but not on /admin/invoices/orders (separate nav item).
+    // Invoice ledger: /admin/invoices, /admin/invoices/new, /admin/invoices/[id]
+    // but never /admin/invoices/orders (separate nav item).
     if (link.href === "/admin/invoices") {
-      return (
-        pathname === "/admin/invoices" ||
-        pathname === "/admin/invoices/new" ||
-        /^\/admin\/invoices\/[^/]+$/.test(pathname)
-      );
+      if (pathname === "/admin/invoices" || pathname === "/admin/invoices/new") return true;
+      const match = pathname.match(/^\/admin\/invoices\/([^/]+)$/);
+      return Boolean(match && !INVOICE_LEDGER_RESERVED.has(match[1]));
     }
     return pathname === link.href;
   }
@@ -146,9 +146,13 @@ export function AdminSidebar() {
           </div>
         ))}
       </nav>
-      <p className="mt-3 px-1 text-[10px] uppercase tracking-[0.14em] text-[var(--muted)]">
+      <button
+        type="button"
+        className="mt-3 hidden rounded-lg px-2.5 py-1.5 text-left text-[11px] font-medium text-[var(--muted)] transition hover:bg-white/55 hover:text-[var(--foreground)] sm:block"
+        onClick={() => window.dispatchEvent(new Event("nidus-admin-palette"))}
+      >
         Jump · ⌘K / Ctrl+K
-      </p>
+      </button>
       <Button
         variant="outline"
         className="mt-2 justify-start"

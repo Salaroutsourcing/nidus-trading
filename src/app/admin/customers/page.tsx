@@ -170,6 +170,7 @@ export default function AdminCustomersPage() {
           <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
+              disabled={tab === "billing" ? parties.length === 0 : filteredLeads.length === 0}
               onClick={() => {
                 if (tab === "billing") {
                   const csv = toCsv(
@@ -206,9 +207,15 @@ export default function AdminCustomersPage() {
             >
               Export CSV
             </Button>
-            <Button asChild variant="outline">
-              <Link href="/admin/invoices/new">New invoice</Link>
-            </Button>
+            {tab === "billing" ? (
+              <Button asChild variant="outline">
+                <Link href="/admin/invoices/new">New invoice</Link>
+              </Button>
+            ) : (
+              <Button asChild variant="outline">
+                <Link href="/admin/inquiries">Open inquiries</Link>
+              </Button>
+            )}
           </div>
         }
       />

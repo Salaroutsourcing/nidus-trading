@@ -121,12 +121,14 @@ export default function AdminCategoriesPage() {
 
   async function toggleFeatured(row: CategoryRow) {
     try {
+      const next = !row.featured;
       const saved = await adminFetch<CategoryRow>(`/api/categories/${row.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ featured: !row.featured }),
+        body: JSON.stringify({ featured: next }),
       });
       setRows((current) => current.map((item) => (item.id === row.id ? { ...item, ...saved } : item)));
+      toast.success(next ? `${row.name} featured on home` : `${row.name} unfeatured`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update featured");
     }

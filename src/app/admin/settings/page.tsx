@@ -10,7 +10,7 @@ export default function AdminSettingsPage() {
     <div className="invoice-desk">
       <AdminPageHeader
         title="Settings"
-        description="Company tax identity and default invoice terms for the Cloudflare desk."
+        description="Company tax identity and default invoice terms used when you issue documents."
         actions={
           <Button asChild variant="outline">
             <Link href="/admin/invoices">Invoice ledger</Link>

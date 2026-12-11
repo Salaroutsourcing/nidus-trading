@@ -208,6 +208,19 @@ body {
   }
 }
 
+@keyframes admin-nav-slide {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(420%);
+  }
+}
+
+.admin-nav-progress {
+  animation: admin-nav-slide 1s ease-in-out infinite;
+}
+
 .animate-fade-in {
   animation: fade-in 0.45s ease-out both;
 }

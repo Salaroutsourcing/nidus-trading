@@ -2,7 +2,21 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FileText, ScrollText, Search, ShoppingBag } from "lucide-react";
+import {
+  FileText,
+  FolderTree,
+  ImageIcon,
+  LayoutDashboard,
+  Newspaper,
+  Package,
+  ScrollText,
+  Search,
+  Settings,
+  ShoppingBag,
+  Users,
+  Warehouse,
+  MessageSquare,
+} from "lucide-react";
 import { adminFetch } from "@/lib/admin-fetch";
 
 type Hit = {
@@ -20,7 +34,30 @@ type SearchResult = {
 
 const empty: SearchResult = { orders: [], quotations: [], invoices: [] };
 
-/** Global ⌘K / Ctrl+K jump to order, quotation, or invoice. */
+const PAGE_SHORTCUTS: Array<{
+  id: string;
+  label: string;
+  detail: string;
+  href: string;
+  keywords: string;
+  icon: typeof LayoutDashboard;
+}> = [
+  { id: "dash", label: "Dashboard", detail: "Ops snapshot", href: "/admin", keywords: "home overview", icon: LayoutDashboard },
+  { id: "products", label: "Products", detail: "Catalog", href: "/admin/products", keywords: "sku catalog stock", icon: Package },
+  { id: "categories", label: "Categories", detail: "Merchandising", href: "/admin/categories", keywords: "folder featured", icon: FolderTree },
+  { id: "inventory", label: "Inventory", detail: "Low stock & bulk", href: "/admin/inventory", keywords: "stock warehouse", icon: Warehouse },
+  { id: "media", label: "Media library", detail: "R2 images", href: "/admin/media", keywords: "photos upload blog cover", icon: ImageIcon },
+  { id: "orders", label: "Orders", detail: "Quote requests", href: "/admin/orders", keywords: "rfq", icon: ShoppingBag },
+  { id: "inquiries", label: "Inquiries", detail: "Leads", href: "/admin/inquiries", keywords: "contact lead", icon: MessageSquare },
+  { id: "customers", label: "Customers", detail: "Billing parties & leads", href: "/admin/customers", keywords: "ntn party", icon: Users },
+  { id: "quotations", label: "Quotations", detail: "Margin desk", href: "/admin/quotations", keywords: "quote", icon: ScrollText },
+  { id: "invoices", label: "Invoice ledger", detail: "Sales tax invoices", href: "/admin/invoices", keywords: "invoice tax sti", icon: FileText },
+  { id: "order-pdfs", label: "Quote order PDFs", detail: "One-off priced PDFs", href: "/admin/invoices/orders", keywords: "pdf commercial", icon: FileText },
+  { id: "blog", label: "Blog", detail: "Content", href: "/admin/blog", keywords: "article post", icon: Newspaper },
+  { id: "settings", label: "Settings", detail: "Tax identity", href: "/admin/settings", keywords: "ntn strn terms", icon: Settings },
+];
+
+/** Global ⌘K / Ctrl+K jump — pages + order/quote/invoice records. */
 export function AdminCommandPalette() {
   const router = useRouter();
   const titleId = useId();
@@ -38,8 +75,15 @@ export function AdminCommandPalette() {
       }
       if (event.key === "Escape") setOpen(false);
     }
+    function onOpen() {
+      setOpen(true);
+    }
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("nidus-admin-palette", onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("nidus-admin-palette", onOpen);
+    };
   }, []);
 
   useEffect(() => {
@@ -67,13 +111,31 @@ export function AdminCommandPalette() {
     return () => window.clearTimeout(handle);
   }, [open, query]);
 
+  const pages = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    const list = !q
+      ? PAGE_SHORTCUTS
+      : PAGE_SHORTCUTS.filter((page) =>
+          `${page.label} ${page.detail} ${page.keywords}`.toLowerCase().includes(q),
+        );
+    return list.map((page) => ({
+      id: page.id,
+      label: page.label,
+      detail: page.detail,
+      href: page.href,
+      group: "Go to",
+      icon: page.icon,
+    }));
+  }, [query]);
+
   const flat = useMemo(() => {
-    return [
+    const records = [
       ...results.orders.map((hit) => ({ ...hit, group: "Orders", icon: ShoppingBag })),
       ...results.quotations.map((hit) => ({ ...hit, group: "Quotations", icon: ScrollText })),
       ...results.invoices.map((hit) => ({ ...hit, group: "Invoices", icon: FileText })),
     ];
-  }, [results]);
+    return [...pages, ...records];
+  }, [pages, results]);
 
   function go(href: string) {
     setOpen(false);
@@ -114,7 +176,7 @@ export function AdminCommandPalette() {
                 go(flat[active].href);
               }
             }}
-            placeholder="Jump to order, quotation, or invoice…"
+            placeholder="Go to a page, or search order / quote / invoice…"
             className="w-full bg-transparent text-sm outline-none placeholder:text-[var(--muted)]"
             aria-labelledby={titleId}
           />
@@ -126,13 +188,10 @@ export function AdminCommandPalette() {
           Admin command palette
         </p>
         <div className="max-h-[50vh] overflow-y-auto p-2">
-          {query.trim().length < 2 ? (
-            <p className="px-2 py-6 text-center text-sm text-[var(--muted)]">
-              Type at least 2 characters. Search order #, quote #, invoice reference, or customer.
-            </p>
-          ) : loading ? (
-            <p className="px-2 py-6 text-center text-sm text-[var(--muted)]">Searching…</p>
-          ) : flat.length === 0 ? (
+          {loading && query.trim().length >= 2 ? (
+            <p className="px-2 py-3 text-center text-sm text-[var(--muted)]">Searching records…</p>
+          ) : null}
+          {flat.length === 0 ? (
             <p className="px-2 py-6 text-center text-sm text-[var(--muted)]">No matches.</p>
           ) : (
             <ul className="space-y-0.5">

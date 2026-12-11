@@ -9,7 +9,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <SessionProvider>
       <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
         {children}
-        <Toaster richColors position="top-right" closeButton />
+        <Toaster richColors position="top-center" offset={16} closeButton />
       </ThemeProvider>
     </SessionProvider>
   );

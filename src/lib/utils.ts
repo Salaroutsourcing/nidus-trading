@@ -5,12 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** Storefront / desk money label — always `PKR …` (avoids locale `Rs` vs ledger `PKR`). */
 export function formatPKR(amount: number) {
-  return new Intl.NumberFormat("en-PK", {
-    style: "currency",
-    currency: "PKR",
+  return `PKR ${amount.toLocaleString("en-PK", {
     maximumFractionDigits: 0,
-  }).format(amount);
+  })}`;
 }
 
 export function slugify(text: string) {

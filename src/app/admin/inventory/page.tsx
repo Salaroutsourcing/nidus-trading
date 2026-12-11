@@ -209,6 +209,17 @@ export default function AdminInventoryPage() {
           </span>
           <Input value={value} onChange={(event) => setValue(event.target.value)} />
         </label>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={filtered.length === 0}
+          onClick={() => setSelected(new Set(filtered.map((row) => row.id)))}
+        >
+          Select all {filtered.length} shown
+        </Button>
+        <Button type="button" variant="outline" disabled={selected.size === 0} onClick={() => setSelected(new Set())}>
+          Clear
+        </Button>
         <Button disabled={busy || selected.size === 0} onClick={() => void applyBulk()}>
           {busy ? "Updating…" : `Apply to ${selected.size} selected`}
         </Button>
