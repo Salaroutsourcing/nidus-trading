@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth";
+import { AdminCommandPalette } from "@/components/admin/command-palette";
 import { AdminSidebar } from "@/components/admin/sidebar";
 import { resolvePrisma } from "@/lib/prisma";
 
@@ -22,6 +23,7 @@ export default async function AdminLayout({
   return (
     <div className="admin-shell flex min-h-screen flex-col lg:flex-row">
       <AdminSidebar />
+      <AdminCommandPalette />
       <main className="admin-main min-w-0 flex-1 overflow-auto p-3 sm:p-4 lg:p-5">
         {children}
       </main>

@@ -12,6 +12,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminFetch } from "@/lib/admin-fetch";
+import { downloadCsv, toCsv } from "@/lib/admin-csv";
 import { ADMIN_PAGE_SIZE, matchesQuery } from "@/lib/admin-list";
 
 type ProductRow = {
@@ -125,9 +126,30 @@ export default function AdminInventoryPage() {
         title="Inventory"
         description="Low-stock queue and bulk stock adjustments for the catalog desk."
         actions={
-          <Button asChild variant="outline">
-            <Link href="/admin/products">Open products</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              disabled={filtered.length === 0}
+              onClick={() => {
+                const csv = toCsv(
+                  ["name", "sku", "category", "stock", "active"],
+                  filtered.map((row) => [
+                    row.name,
+                    row.sku,
+                    row.category?.name || "",
+                    row.stock,
+                    row.active,
+                  ]),
+                );
+                downloadCsv(`inventory-${new Date().toISOString().slice(0, 10)}.csv`, csv);
+              }}
+            >
+              Export CSV
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/admin/products">Open products</Link>
+            </Button>
+          </div>
         }
       />
 

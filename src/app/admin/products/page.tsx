@@ -17,6 +17,7 @@ import {
 } from "@/components/admin/list-toolbar";
 import { Button } from "@/components/ui/button";
 import { adminFetch } from "@/lib/admin-fetch";
+import { downloadCsv, toCsv } from "@/lib/admin-csv";
 import { ADMIN_PAGE_SIZE, matchesQuery } from "@/lib/admin-list";
 import { formatPKR } from "@/lib/utils";
 
@@ -123,17 +124,41 @@ export default function AdminProductsPage() {
         title="Products"
         description="Build catalog listings, manage stock and pricing, then bulk-import when you need speed."
         actions={
-          editing ? (
+          <div className="flex flex-wrap gap-2">
             <Button
               variant="outline"
+              disabled={filtered.length === 0}
               onClick={() => {
-                setEditing(null);
-                setFormKey((value) => value + 1);
+                const csv = toCsv(
+                  ["name", "sku", "price", "discountPrice", "stock", "active", "featured", "bestSeller"],
+                  filtered.map((product) => [
+                    product.name,
+                    product.sku,
+                    product.price,
+                    product.discountPrice ?? "",
+                    product.stock,
+                    product.active !== false,
+                    Boolean(product.featured),
+                    Boolean(product.bestSeller),
+                  ]),
+                );
+                downloadCsv(`products-${new Date().toISOString().slice(0, 10)}.csv`, csv);
               }}
             >
-              New product
+              Export CSV
             </Button>
-          ) : undefined
+            {editing ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setEditing(null);
+                  setFormKey((value) => value + 1);
+                }}
+              >
+                New product
+              </Button>
+            ) : null}
+          </div>
         }
       />
 
