@@ -11,8 +11,9 @@ Target account: **tradingnidus@gmail.com** (Workers Free → D1 + R2)
 - [x] Prisma on **SQLite** + `@prisma/adapter-d1@5.22.0` (matches Prisma 5.22)
 - [x] Admin uploads route → **R2 only** (no Git / filesystem writes)
 - [x] `/api/media/[...key]` fallback for private R2 objects
-- [ ] R2 bucket **nidus-product-images** (blocked until R2 is enabled in the dashboard)
-- [ ] Deploy Worker + attach `nidustrading.com` DNS
+- [x] R2 bucket **nidus-product-images** (public `pub-b579f6fcb8b54148b60230f501517e64.r2.dev`)
+- [x] Deploy Worker: https://nidus-trading.nidus-trading.workers.dev
+- [ ] Attach `nidustrading.com` DNS / custom domain
 
 ## Confirm the linked Cloudflare account
 

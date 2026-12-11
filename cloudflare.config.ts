@@ -3,7 +3,7 @@ import { bindings, defineConfig, defineWorker } from "cf/config";
 /**
  * Cloudflare Workers config for nidus-trading.
  * D1: nidus-trading (uuid c306a07f-6ae5-4c6f-9b89-1a0d7f47a113)
- * R2: nidus-product-images (create after enabling R2 in the dashboard)
+ * R2: nidus-product-images (public pub-b579f6fcb8b54148b60230f501517e64.r2.dev)
  */
 export default defineConfig({
   worker: defineWorker({
@@ -22,11 +22,10 @@ export default defineConfig({
         id: "c306a07f-6ae5-4c6f-9b89-1a0d7f47a113",
         name: "nidus-trading",
       }),
-      // Created after you enable R2 in the Cloudflare dashboard.
       IMAGES: bindings.r2({ name: "nidus-product-images" }),
-      // Public base URL for R2 objects (set after public bucket / custom domain).
+      // Public r2.dev base for product images (dev/rate-limited; swap for media.nidustrading.com later).
       R2_PUBLIC_BASE_URL: bindings.text(
-        "https://pub-nidus-product-images.r2.dev"
+        "https://pub-b579f6fcb8b54148b60230f501517e64.r2.dev"
       ),
     },
   }),
